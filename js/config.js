@@ -9,5 +9,5 @@
  *   Cứ để trống "" — trang sẽ tự dùng `/api/wishes` cục bộ.
  */
 window.APP_CONFIG = {
-  googleSheetApiUrl: ""
+  googleSheetApiUrl: "https://script.google.com/macros/s/AKfycbzseENXaMZmxWJR1nJqbEFiv2degOJ3CoIdHS_9xxVoytoUIAjPJy1FTCJNql5fzSwc/exec"
 };
