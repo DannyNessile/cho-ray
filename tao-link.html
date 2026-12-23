@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Tạo danh sách link mời từ Excel | Phòng Thiết Bị Y Tế</title>
+  <link rel="icon" type="image/webp" href="assets/img/cr.webp" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Cormorant+Garamond:wght@600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --navy-deep: #04162F;
+      --navy: #062349;
+      --navy-mid: #0E376B;
+      --gold: #C99E42;
+      --gold-bright: #F2D788;
+      --gold-text: #8A6418;
+      --ivory: #FAF6EC;
+      --ink: #132238;
+      --ink-muted: #46576F;
+      --font-display: "Cormorant Garamond", Georgia, serif;
+      --font-sans: "Be Vietnam Pro", system-ui, sans-serif;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100dvh;
+      font-family: var(--font-sans);
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 50% 18%, rgba(56, 132, 224, 0.4), transparent 58%),
+        linear-gradient(165deg, #0A2A56 0%, #103D7A 50%, #08234A 100%);
+      line-height: 1.6;
+      position: relative;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      background-image: url("assets/img/waves.svg");
+      background-size: 84px auto;
+      background-repeat: repeat;
+      opacity: 0.2;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .topbar, .wrap {
+      position: relative;
+      z-index: 1;
+    }
+
+    .topbar {
+      background: rgba(4, 22, 47, 0.9);
+      border-bottom: 1px solid rgba(242, 215, 136, 0.28);
+      padding: 14px 24px;
+    }
+
+    .topbar__inner {
+      max-width: 1120px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      color: var(--ivory);
+      text-decoration: none;
+    }
+
+    .brand img {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background: #fff;
+      padding: 2px;
+    }
+
+    .brand__title {
+      font-weight: 600;
+      color: var(--gold-bright);
+      display: block;
+      font-size: 0.95rem;
+    }
+
+    .brand__sub {
+      font-size: 0.78rem;
+      color: rgba(250, 246, 236, 0.78);
+    }
+
+    .wrap {
+      max-width: 1120px;
+      margin: 32px auto 56px;
+      padding: 0 20px;
+    }
+
+    .panel {
+      background: var(--ivory);
+      border-radius: 16px;
+      border: 1.5px solid rgba(242, 215, 136, 0.55);
+      box-shadow: 0 24px 60px rgba(2, 10, 24, 0.45);
+      padding: clamp(22px, 4vw, 36px);
+    }
+
+    h1 {
+      margin: 0 0 6px;
+      font-family: var(--font-display);
+      font-size: clamp(1.9rem, 4vw, 2.5rem);
+      color: var(--navy);
+      line-height: 1.15;
+    }
+
+    .subtitle {
+      margin: 0 0 24px;
+      color: var(--ink-muted);
+      font-size: 0.94rem;
+    }
+
+    .controls-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 18px;
+      margin-bottom: 24px;
+    }
+
+    @media (min-width: 820px) {
+      .controls-grid {
+        grid-template-columns: 1.15fr 0.85fr;
+      }
+    }
+
+    .dropzone {
+      border: 2px dashed rgba(6, 35, 73, 0.32);
+      border-radius: 12px;
+      background: #FFFDF8;
+      padding: 24px 20px;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color 0.2s ease, background-color 0.2s ease;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .dropzone:hover,
+    .dropzone.is-dragover {
+      border-color: var(--navy);
+      background: rgba(6, 35, 73, 0.04);
+    }
+
+    .dropzone__title {
+      font-weight: 600;
+      color: var(--navy);
+      font-size: 0.98rem;
+    }
+
+    .dropzone__hint {
+      font-size: 0.82rem;
+      color: var(--ink-muted);
+    }
+
+    .config-card {
+      background: #FFFDF8;
+      border: 1px solid rgba(6, 35, 73, 0.14);
+      border-radius: 12px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .field label {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--navy);
+    }
+
+    .field input,
+    .field select {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid rgba(6, 35, 73, 0.24);
+      background: var(--ivory);
+      font: inherit;
+      font-size: 0.92rem;
+      color: var(--ink);
+    }
+
+    .col-selectors {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+
+    @media (max-width: 560px) {
+      .col-selectors {
+        grid-template-columns: 1fr;
+      }
+
+      .toolbar {
+        flex-direction: column;
+        align-items: stretch;
+      }
+
+      .toolbar__left,
+      .toolbar__right {
+        justify-content: space-between;
+      }
+
+      .btn {
+        flex: 1 1 auto;
+      }
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .toolbar__left,
+    .toolbar__right {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 10px 18px;
+      min-height: 42px;
+      border-radius: 999px;
+      font: inherit;
+      font-size: 0.875rem;
+      font-weight: 500;
+      cursor: pointer;
+      text-decoration: none;
+      border: 1px solid transparent;
+      transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.15s ease;
+    }
+
+    .btn:active { transform: scale(0.98); }
+
+    .btn-primary {
+      background: var(--navy);
+      color: var(--gold-bright);
+    }
+
+    .btn-primary:hover { background: var(--navy-mid); }
+
+    .btn-gold {
+      background: linear-gradient(180deg, #EED082 0%, #C7993C 100%);
+      color: #1A1408;
+      font-weight: 600;
+      border-color: var(--gold-bright);
+    }
+
+    .btn-outline {
+      background: #FFFDF8;
+      color: var(--navy);
+      border-color: rgba(6, 35, 73, 0.28);
+    }
+
+    .btn-outline:hover { background: rgba(6, 35, 73, 0.06); }
+
+    .btn-sm {
+      padding: 6px 12px;
+      min-height: 34px;
+      font-size: 0.8rem;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: rgba(6, 35, 73, 0.08);
+      color: var(--navy);
+      font-size: 0.82rem;
+      font-weight: 600;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid rgba(6, 35, 73, 0.14);
+      border-radius: 12px;
+      background: #FFFDF8;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+    }
+
+    th, td {
+      padding: 12px 14px;
+      text-align: left;
+      border-bottom: 1px solid rgba(6, 35, 73, 0.1);
+      vertical-align: middle;
+    }
+
+    th {
+      background: var(--navy);
+      color: var(--gold-bright);
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    tbody tr:hover {
+      background: rgba(6, 35, 73, 0.03);
+    }
+
+    .url-cell {
+      max-width: 360px;
+      font-size: 0.8rem;
+      color: var(--navy-mid);
+      overflow-wrap: anywhere;
+    }
+
+    .row-actions {
+      display: flex;
+      gap: 6px;
+      white-space: nowrap;
+    }
+
+    .empty-state {
+      padding: 36px 20px;
+      text-align: center;
+      color: var(--ink-muted);
+      font-size: 0.92rem;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 60;
+      padding: 11px 20px;
+      border-radius: 999px;
+      background: rgba(4, 22, 47, 0.96);
+      color: var(--ivory);
+      border: 1px solid rgba(242, 215, 136, 0.55);
+      font-size: 0.875rem;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar__inner">
+      <a href="index.html" class="brand">
+        <img src="assets/img/cr.webp" alt="Biểu trưng Bệnh viện Chợ Rẫy" />
+        <div>
+          <span class="brand__title">Công cụ Ban Tổ Chức — Thư mời Tất niên 2026</span>
+          <span class="brand__sub">Bệnh viện Chợ Rẫy · Phòng Thiết Bị Y Tế</span>
+        </div>
+      </a>
+      <a href="index.html" class="btn btn-gold btn-sm">Xem thiệp mời gốc</a>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="panel">
+      <h1>Nhập danh sách khách mời từ Excel</h1>
+      <p class="subtitle">
+        Tải lên file Excel (<code>.xlsx</code>, <code>.xls</code> hoặc <code>.csv</code>) chứa tên khách mời để tự động tạo đường dẫn thiệp cá nhân hóa cho từng người. Khách mời mở link sẽ thấy tên hiển thị trực tiếp trên phong bì và lời mời, không thấy công cụ này.
+      </p>
+
+      <div class="controls-grid">
+        <label class="dropzone" id="dropzone" for="excel-input">
+          <svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="#062349" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+            <polyline points="14 2 14 8 20 8"></polyline>
+            <line x1="12" y1="18" x2="12" y2="12"></line>
+            <polyline points="9 15 12 12 15 15"></polyline>
+          </svg>
+          <span class="dropzone__title">Chọn hoặc kéo thả file Excel danh sách khách mời</span>
+          <span class="dropzone__hint" id="file-status">Hỗ trợ .xlsx, .xls, .csv (xử lý trực tiếp trên trình duyệt, bảo mật tuyệt đối)</span>
+          <input type="file" id="excel-input" accept=".xlsx,.xls,.csv" hidden />
+        </label>
+
+        <div class="config-card">
+          <div class="field">
+            <label for="base-url-input">Đường dẫn trang thiệp mời khi đã đăng lên web</label>
+            <input type="url" id="base-url-input" placeholder="https://ten-mien-cua-ban/" />
+          </div>
+          <div class="col-selectors" id="col-selectors" hidden>
+            <div class="field">
+              <label for="prefix-col-select">Cột danh xưng (tuỳ chọn)</label>
+              <select id="prefix-col-select">
+                <option value="">— Không ghép —</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="name-col-select">Cột tên khách mời</label>
+              <select id="name-col-select"></select>
+            </div>
+            <div class="field">
+              <label for="role-col-select">Cột chức vị (tuỳ chọn)</label>
+              <select id="role-col-select">
+                <option value="">— Không hiển thị —</option>
+              </select>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="toolbar">
+        <div class="toolbar__left">
+          <button type="button" id="download-template-btn" class="btn btn-outline">Tải file Excel mẫu (.xlsx)</button>
+          <span class="badge" id="guest-count">0 khách mời</span>
+        </div>
+        <div class="toolbar__right">
+          <button type="button" id="copy-all-btn" class="btn btn-outline" disabled>Sao chép tất cả link</button>
+          <button type="button" id="export-excel-btn" class="btn btn-primary" disabled>Xuất file Excel kèm Link (.xlsx)</button>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th style="width: 56px;">STT</th>
+              <th>Tên hiển thị trên thiệp</th>
+              <th>Đường dẫn thiệp mời cá nhân hóa</th>
+              <th style="width: 190px;">Thao tác</th>
+            </tr>
+          </thead>
+          <tbody id="guest-table-body">
+            <tr>
+              <td colspan="4" class="empty-state">
+                Chưa có dữ liệu. Hãy tải lên file Excel danh sách khách mời hoặc bấm <strong>Tải file Excel mẫu (.xlsx)</strong> để xem cấu trúc gợi ý.
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <!-- SheetJS for client-side .xlsx/.xls/.csv parsing and export -->
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <script src="js/tao-link.js"></script>
+</body>
+</html>

@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#062349" />
+  <title>Thư mời Tất niên | Phòng Thiết Bị Y Tế</title>
+  <meta name="description" content="Trân trọng kính mời Quý vị đến dự buổi Họp mặt Tất niên 2026 lúc 17 giờ, thứ Sáu, ngày 08/01/2027 tại Câu lạc bộ Cán bộ viên chức Bệnh viện Chợ Rẫy." />
+
+  <!-- Open Graph / Zalo & Facebook Share Preview -->
+  <meta property="og:type" content="website" />
+  <meta property="og:locale" content="vi_VN" />
+  <meta property="og:site_name" content="Bệnh viện Chợ Rẫy — Phòng Thiết Bị Y Tế" />
+  <meta property="og:title" content="Thư mời Tất niên | Bệnh viện Chợ Rẫy — Phòng Thiết Bị Y Tế" />
+  <meta property="og:description" content="Trân trọng kính mời Quý vị đến dự buổi Họp mặt Tất niên lúc 17 giờ, thứ Sáu, ngày 08/01/2027 tại Câu lạc bộ Cán bộ viên chức Bệnh viện Chợ Rẫy." />
+  <meta property="og:image" content="https://tat-nien-2026-thiet-bi-y-te.kh-ng-gian-l-0451.chatgpt.site/thu-moi-tat-nien-2026.jpg" />
+  <meta property="og:image:secure_url" content="https://tat-nien-2026-thiet-bi-y-te.kh-ng-gian-l-0451.chatgpt.site/thu-moi-tat-nien-2026.jpg" />
+  <meta property="og:image:type" content="image/jpeg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="Thư mời Tất niên — Phòng Thiết Bị Y Tế Bệnh viện Chợ Rẫy" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:image" content="https://tat-nien-2026-thiet-bi-y-te.kh-ng-gian-l-0451.chatgpt.site/thu-moi-tat-nien-2026.jpg" />
+
+  <link rel="icon" type="image/webp" href="assets/img/cr.webp" />
+
+  <!-- Vietnamese Typography: Playfair Display (Sculpted Gold Title) + Cormorant Garamond (Ceremonial Serif) + Be Vietnam Pro (Body) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;1,400&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Playfair+Display:wght@700;800&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body data-state="closed">
+  <a href="#invitation-sheet" class="skip-link">Bỏ qua đến nội dung thiệp mời</a>
+
+  <!-- Ambient gold/blossom canvas (disabled automatically on prefers-reduced-motion) -->
+  <canvas id="petals-canvas" class="ambient-canvas" aria-hidden="true"></canvas>
+
+  <!-- Corner apricot blossom ornaments -->
+  <img src="assets/img/branch.svg" alt="" class="corner-branch corner-branch--tl" aria-hidden="true" />
+  <img src="assets/img/branch.svg" alt="" class="corner-branch corner-branch--br" aria-hidden="true" />
+
+  <!-- Floating Audio Control (Envelope Stage) -->
+  <div class="floating-controls" role="region" aria-label="Điều khiển nhạc nền">
+    <button
+      type="button"
+      id="music-toggle"
+      class="music-coin"
+      aria-pressed="false"
+      aria-label="Bật nhạc nền"
+      title="Bật / Tắt nhạc nền"
+    >
+      <span class="music-coin__disc" aria-hidden="true">
+        <svg class="music-coin__icon music-coin__icon--on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M9 18V6l10-2v12"></path>
+          <circle cx="6.5" cy="18" r="2.5"></circle>
+          <circle cx="16.5" cy="16" r="2.5"></circle>
+        </svg>
+        <svg class="music-coin__icon music-coin__icon--off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M9 18V6l10-2v12"></path>
+          <circle cx="6.5" cy="18" r="2.5"></circle>
+          <circle cx="16.5" cy="16" r="2.5"></circle>
+          <line x1="4" y1="20" x2="20" y2="4" stroke-width="2.4"></line>
+        </svg>
+      </span>
+    </button>
+  </div>
+
+  <!-- Screen-reader live region -->
+  <div id="sr-status" class="sr-only" aria-live="polite"></div>
+
+  <!-- Background Audio -->
+  <audio id="bg-music" preload="auto" loop>
+    <source src="assets/audio/happy-new-year-piano.mp3" type="audio/mpeg" />
+  </audio>
+
+  <!-- =========================================================
+       STAGE 1: ROYAL NAVY & GOLD ENVELOPE (CLOSED STATE)
+       ========================================================= -->
+  <section id="envelope-stage" class="envelope-stage" aria-label="Phong bì thư mời">
+    <div class="envelope-wrapper">
+      <header class="stage-brand-block">
+        <p class="stage-spring-banner">
+          <span class="stage-spring-banner__words">Mừng Xuân Đinh Mùi</span>
+          <span class="stage-spring-banner__year">2027</span>
+        </p>
+        <div class="stage-brand">
+          <img src="assets/img/cr.webp" alt="Biểu trưng Bệnh viện Chợ Rẫy" class="stage-brand__logo" width="52" height="52" />
+          <div class="stage-brand__text">
+            <span class="stage-brand__unit">Bệnh viện Chợ Rẫy</span>
+            <span class="stage-brand__org">Phòng Thiết Bị Y Tế</span>
+          </div>
+        </div>
+      </header>
+
+      <!-- 3D Interactive Navy Envelope -->
+      <div class="envelope-scene" id="envelope-scene">
+        <div class="envelope" id="envelope">
+          <div class="envelope__back"></div>
+
+          <button
+            type="button"
+            id="letter-preview-btn"
+            class="envelope__letter-preview"
+            aria-label="Nhấn để đọc nội dung thiệp mời Tất niên"
+            tabindex="-1"
+          >
+            <span class="letter-preview__kicker">Thư mời</span>
+            <span class="letter-preview__title">Tất niên</span>
+            <span class="letter-preview__sub">Xuân Đinh Mùi 2027</span>
+            <span class="letter-preview__cue" aria-hidden="true">Nhấn để đọc thiệp</span>
+          </button>
+
+          <div class="envelope__pocket">
+            <div class="envelope__frame">
+              <p class="envelope__stamp">Thư mời</p>
+              <h1 class="envelope__title">
+                <span class="envelope__title-main">Tất niên</span>
+              </h1>
+              <div class="envelope__divider" aria-hidden="true">
+                <span></span>
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
+                  <path d="M12 2c1.2 3.1 3.4 5.3 6.5 6.5-3.1 1.2-5.3 3.4-6.5 6.5-1.2-3.1-3.4-5.3-6.5-6.5C8.6 7.3 10.8 5.1 12 2z"/>
+                </svg>
+                <span></span>
+              </div>
+              <p class="envelope__recipient">
+                <span class="envelope__recipient-label">Kính gửi</span>
+                <strong class="envelope__recipient-name js-guest-name">Quý Thầy/Cô, Anh/Chị</strong>
+                <span class="envelope__recipient-role js-guest-role" hidden></span>
+              </p>
+            </div>
+          </div>
+
+          <div class="envelope__flap" aria-hidden="true">
+            <div class="envelope__flap-inner"></div>
+          </div>
+
+          <button
+            type="button"
+            id="seal-btn"
+            class="wax-seal"
+            aria-label="Mở thiệp mời Tất niên 2026"
+          >
+            <span class="wax-seal__ring"></span>
+            <span class="wax-seal__text">Mở</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       STAGE 2: FULL-PAGE DESKTOP INVITATION (OPEN STATE)
+       ========================================================= -->
+  <main id="card-stage" class="card-stage" hidden>
+    <!-- Sticky Top Navigation Bar for Desktop & Mobile Orientation -->
+    <nav class="top-nav" aria-label="Điều hướng thư mời">
+      <div class="band__inner top-nav__inner">
+        <a href="#hero-section" class="top-nav__brand">
+          <img src="assets/img/cr.webp" alt="" width="32" height="32" aria-hidden="true" />
+          <span>Phòng Thiết Bị Y Tế</span>
+        </a>
+
+        <div class="top-nav__links">
+          <a href="#hero-section">Thư mời &amp; Lịch</a>
+          <a href="#program-section">Chương trình</a>
+          <a href="#closing-section">Lời chúc</a>
+        </div>
+
+        <div class="top-nav__actions">
+          <button type="button" id="nav-close-btn" class="btn-nav-ghost" aria-label="Xem lại phong bì">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="2" y="4" width="20" height="16" rx="2"></rect>
+              <polyline points="22,6 12,13 2,6"></polyline>
+            </svg>
+            <span class="top-nav__btn-label">Phong bì</span>
+          </button>
+          <button
+            type="button"
+            id="nav-music-toggle"
+            class="music-coin music-coin--nav"
+            aria-pressed="false"
+            aria-label="Bật nhạc nền"
+            title="Bật / Tắt nhạc nền"
+          >
+            <span class="music-coin__disc" aria-hidden="true">
+              <svg class="music-coin__icon music-coin__icon--on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M9 18V6l10-2v12"></path>
+                <circle cx="6.5" cy="18" r="2.5"></circle>
+                <circle cx="16.5" cy="16" r="2.5"></circle>
+              </svg>
+              <svg class="music-coin__icon music-coin__icon--off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M9 18V6l10-2v12"></path>
+                <circle cx="6.5" cy="18" r="2.5"></circle>
+                <circle cx="16.5" cy="16" r="2.5"></circle>
+                <line x1="4" y1="20" x2="20" y2="4" stroke-width="2.4"></line>
+              </svg>
+            </span>
+          </button>
+        </div>
+      </div>
+    </nav>
+
+    <article class="invitation-page" id="invitation-sheet" tabindex="-1" aria-labelledby="card-heading">
+
+      <!-- BAND 1: ABOVE-THE-FOLD COMPLETE INVITATION (HERO + INTEGRATED CALENDAR & DETAILS) -->
+      <section id="hero-section" class="band band--hero">
+        <div class="band__inner hero-stack">
+          <!-- Top Row: Greeting (Left) + Full Uncropped Cho Ray Hospital (Right) -->
+          <div class="hero-grid">
+            <div class="hero-copy">
+              <div class="card-brand">
+                <img src="assets/img/cr.webp" alt="Biểu trưng Bệnh viện Chợ Rẫy" class="card-brand__logo" width="40" height="40" />
+                <div class="card-brand__text">
+                  <span class="card-brand__unit">Bệnh viện Chợ Rẫy</span>
+                  <span class="card-brand__org">Phòng Thiết Bị Y Tế</span>
+                </div>
+              </div>
+
+              <div class="hero-title-group">
+                <div class="ceremonial-stamp-row">
+                  <span class="ceremonial-stamp-row__line" aria-hidden="true"></span>
+                  <p class="ceremonial-stamp">Thư mời</p>
+                  <span class="ceremonial-stamp-row__line" aria-hidden="true"></span>
+                </div>
+
+                <p class="hero-event-sub">
+                  <span class="hero-title__diamond" aria-hidden="true"></span>
+                  <span>Tất niên</span>
+                  <span class="hero-title__diamond" aria-hidden="true"></span>
+                </p>
+
+                <h2 id="card-heading" class="hero-title">
+                  <span class="hero-title__main">MỪNG XUÂN</span>
+                  <span class="hero-title__spring">
+                    <span class="hero-title__spring-words">ĐINH MÙI</span>
+                    <span class="hero-title__spring-year">2027</span>
+                  </span>
+                </h2>
+              </div>
+
+              <div class="hero-greeting" aria-label="Lời mời">
+                <p class="intro-lead">Phòng Thiết bị Y tế trân trọng kính mời</p>
+                <p class="intro-guest js-guest-name">Quý Thầy/Cô, Anh/Chị</p>
+                <p class="intro-body">
+                  Đến dự buổi Họp mặt Tất niên, cùng nhìn lại một năm gắn bó và đón chào Xuân Đinh Mùi 2027.
+                </p>
+              </div>
+            </div>
+
+            <!-- Right: Full Uncropped Cho Ray Hospital Perspective -->
+            <figure class="hero-visual">
+              <div class="hospital-showcase">
+                <img
+                  src="assets/img/hospital.png"
+                  alt="Phối cảnh Bệnh viện Chợ Rẫy"
+                  class="hospital-showcase__img"
+                  width="1200"
+                  height="750"
+                  loading="eager"
+                  decoding="async"
+                />
+              </div>
+            </figure>
+          </div>
+
+          <!-- Bottom Row (Directly on First Screen): Warm Ivory Calendar, Time, Venue & Countdown Card -->
+          <div id="event-details" class="hero-event-card" aria-label="Thời gian và địa điểm">
+            <div class="event-layout">
+              <!-- Left: Compact Mini Calendar (Jan 1, 2027 = Friday / T6) -->
+              <div class="mini-cal" aria-label="Lịch Tháng 1 năm 2027, ngày 8 được đánh dấu">
+                <div class="mini-cal__header">Tháng 1 · 2027</div>
+                <div class="mini-cal__weekdays" aria-hidden="true">
+                  <span>T2</span><span>T3</span><span>T4</span><span>T5</span><span>T6</span><span>T7</span><span>CN</span>
+                </div>
+                <div class="mini-cal__days">
+                  <span style="grid-column: 5;">1</span>
+                  <span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span>
+                  <time datetime="2027-01-08" class="mini-cal__today" aria-label="Thứ Sáu ngày 8 tháng 1 năm 2027">8</time>
+                  <span>9</span><span>10</span><span>11</span><span>12</span><span>13</span><span>14</span>
+                  <span>15</span><span>16</span><span>17</span><span>18</span><span>19</span><span>20</span><span>21</span>
+                  <span>22</span><span>23</span><span>24</span><span>25</span><span>26</span><span>27</span><span>28</span>
+                  <span>29</span><span>30</span><span>31</span>
+                </div>
+              </div>
+
+              <!-- Right: Time, Venue, Countdown & Quick Actions -->
+              <div class="event-info">
+                <div class="event-top-row">
+                  <div class="event-time">
+                    <time datetime="2027-01-08T17:00:00+07:00" class="event-time__hour">17 giờ</time>
+                    <span class="event-time__date">Thứ Sáu, 08/01/2027</span>
+                  </div>
+
+                  <div class="event-venue">
+                    <svg class="event-venue__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M12 21s-6-5.4-6-10.5a6 6 0 1 1 12 0C18 15.6 12 21 12 21z"></path>
+                      <circle cx="12" cy="10.5" r="2.2"></circle>
+                    </svg>
+                    <div>
+                      <p class="event-venue__name">Câu lạc bộ Cán bộ viên chức</p>
+                      <p class="event-venue__sub">Bệnh viện Chợ Rẫy</p>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Live Countdown -->
+                <div class="countdown-strip" id="countdown-strip" aria-live="off">
+                  <span class="countdown-strip__label" id="countdown-label">Đếm ngược đến giờ khai tiệc</span>
+                  <div class="countdown-digits" id="countdown-digits">
+                    <div class="cd-unit"><strong id="cd-days">--</strong><span>Ngày</span></div>
+                    <span class="cd-sep" aria-hidden="true">:</span>
+                    <div class="cd-unit"><strong id="cd-hours">--</strong><span>Giờ</span></div>
+                    <span class="cd-sep" aria-hidden="true">:</span>
+                    <div class="cd-unit"><strong id="cd-mins">--</strong><span>Phút</span></div>
+                    <span class="cd-sep" aria-hidden="true">:</span>
+                    <div class="cd-unit"><strong id="cd-secs">--</strong><span>Giây</span></div>
+                  </div>
+                  <p class="countdown-status" id="countdown-status" hidden></p>
+                </div>
+
+                <!-- Utility Actions -->
+                <div class="event-actions">
+                  <a id="rsvp-link" href="#wishes-drawer" class="btn-utility btn-utility--gold">
+                    <span>Gửi lời chúc</span>
+                  </a>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- BAND 3: PROGRAM TIMELINE (CLEAN NUMBERED STEPS, NO OVERLAPPING ICONS) -->
+      <section id="program-section" class="band band--navy" aria-labelledby="program-heading">
+        <div class="band__inner">
+          <h3 id="program-heading" class="section-heading section-heading--light">Chương trình</h3>
+
+          <ol class="program-timeline">
+            <li class="program-item">
+              <span class="program-item__index" aria-hidden="true">01</span>
+              <span class="program-item__text">Đón khách và chụp ảnh</span>
+            </li>
+
+            <li class="program-item">
+              <span class="program-item__index" aria-hidden="true">02</span>
+              <span class="program-item__text">Nhìn lại năm 2026</span>
+            </li>
+
+            <li class="program-item">
+              <span class="program-item__index" aria-hidden="true">03</span>
+              <span class="program-item__text">Khai tiệc và dùng tiệc</span>
+            </li>
+          </ol>
+        </div>
+      </section>
+
+      <!-- BAND 4: SPRING CLOSING & GUEST UTILITIES (WARM IVORY) -->
+      <section id="closing-section" class="band band--ivory band--closing" aria-label="Lời kết và tương tác">
+        <div class="band__inner">
+          <!-- Ceremonial Closing -->
+          <div class="closing-block">
+            <div class="spring-crest">
+              <span class="spring-crest__line" aria-hidden="true"></span>
+              <span class="spring-crest__badge">Xuân Đinh Mùi 2027</span>
+              <span class="spring-crest__line" aria-hidden="true"></span>
+            </div>
+
+            <blockquote class="spring-quote">
+              “Tất niên sum họp, năm mới an vui”
+            </blockquote>
+
+            <p class="closing-body">
+              Buổi tiệc Tất niên sẽ thêm trọn vẹn và ấm cúng khi có sự hiện diện của Quý Đại biểu, Quý Quan khách cùng Quý Đồng nghiệp.
+            </p>
+
+            <p class="closing-signoff">Trân trọng kính mời!</p>
+          </div>
+
+          <!-- Guest Wishes Section (Centered, clean without share/admin boxes) -->
+          <div class="wishes-container">
+            <details class="utility-drawer" id="wishes-drawer" open>
+              <summary class="utility-drawer__summary">
+                <span>Gửi lời chúc Xuân Đinh Mùi 2027</span>
+                <svg class="drawer-chevron" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                  <polyline points="6 9 12 15 18 9"></polyline>
+                </svg>
+              </summary>
+              <div class="utility-drawer__body">
+                <div class="wish-presets" aria-label="Gợi ý lời chúc nhanh">
+                  <button type="button" class="wish-chip" data-wish="Chúc tập thể Phòng Thiết Bị Y Tế năm mới Đinh Mùi an khang, thịnh vượng và gặt hái nhiều thành công mới!">An khang, thịnh vượng</button>
+                  <button type="button" class="wish-chip" data-wish="Kính chúc Quý Thầy/Cô và Anh/Chị sức khỏe dồi dào, vạn sự như ý, tất niên sum họp thật ấm cúng!">Sức khỏe &amp; Vạn sự như ý</button>
+                  <button type="button" class="wish-chip" data-wish="Chúc mừng năm mới Xuân Đinh Mùi 2027 — Gắn kết bền lâu, vững bước đồng hành cùng Bệnh viện Chợ Rẫy!">Gắn kết &amp; Đồng hành</button>
+                </div>
+
+                <form id="wish-form" class="wish-form">
+                  <label class="field" for="wish-author">
+                    <span class="field__label">Tên của bạn</span>
+                    <input type="text" id="wish-author" maxlength="60" placeholder="Ví dụ: BS. Minh Anh" autocomplete="off" required />
+                  </label>
+                  <label class="field" for="wish-text">
+                    <span class="field__label">Lời chúc Xuân</span>
+                    <textarea id="wish-text" rows="3" maxlength="240" placeholder="Viết lời chúc gửi đến Phòng Thiết Bị Y Tế..." required></textarea>
+                  </label>
+                  <button type="submit" class="btn-navy btn-navy--sm">Lưu lời chúc</button>
+                </form>
+              </div>
+            </details>
+          </div>
+        </div>
+      </section>
+
+      <!-- Subtle Ceremonial Footer -->
+      <footer class="page-footer">
+        <div class="band__inner page-footer__inner">
+          <span>Bệnh viện Chợ Rẫy — Phòng Thiết Bị Y Tế</span>
+          <span>Họp mặt Tất niên · Xuân Đinh Mùi 2027</span>
+        </div>
+      </footer>
+    </article>
+  </main>
+
+  <!-- Toast notification -->
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="js/config.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>

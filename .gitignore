@@ -1,0 +1,16 @@
+# Agent skills & local runtime files
+.agents/
+skills-lock.json
+data/
+
+# Private Excel guest lists (never publish to public GitHub Pages)
+*.xlsx
+*.xls
+
+# Duplicate / unused audio files (index.html uses happy-new-year-piano.mp3)
+assets/audio/Happy New Year Piano*.mp3
+assets/audio/atlas.mp3
+
+# OS & editor files
+.DS_Store
+Thumbs.db

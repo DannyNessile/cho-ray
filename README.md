@@ -1,0 +1,23 @@
+# Thư mời Tất niên 2026 | Phòng Thiết Bị Y Tế — Bệnh viện Chợ Rẫy
+
+Phiên bản thiết kế lại theo phong cách **Xanh Navy hoàng gia (`#062349`) — Nhũ vàng kim (`#F2D788`) — Giấy kem mỹ thuật (`#FAF6EC`)**, hiển thị toàn trang trên máy tính và tương thích mobile.
+
+## Các trang trong dự án
+1. **`index.html`** — Trang thiệp mời chính thức gửi đến khách mời (hiệu ứng mở phong bì 2 bước, thông tin sự kiện, lịch, đếm ngược, chương trình và khung gửi lời chúc Xuân).
+2. **`tao-link.html`** — Công cụ Ban Tổ Chức nhập danh sách tên khách mời từ file Excel (`.xlsx`, `.xls`, `.csv`) và xuất file Excel kèm đường dẫn cá nhân hóa (`?ten=...`).
+3. **`loi-chuc.html`** — Trang trình chiếu các thiệp lời chúc Xuân **trôi tự do đa tầng có tương tác vật lý 2D** (phù hợp chiếu màn hình LED / máy chiếu, bấm `F11` toàn màn hình).
+
+## Kết nối Google Sheets để đồng bộ lời chúc khi up lên GitHub Pages
+1. Tạo 1 file **Google Sheets** mới → chọn **Tiện ích mở rộng → Apps Script**.
+2. Copy toàn bộ nội dung file **`google-apps-script.gs`** dán vào, bấm **Lưu**.
+3. Chọn **Triển khai (Deploy) → Tùy chọn triển khai mới → Ứng dụng web (Web app)**:
+   - Thực thi dưới dạng: **Tôi (Me)**
+   - Quyền truy cập: **Bất kỳ ai (Anyone)**
+4. Copy đường dẫn Web App (`https://script.google.com/macros/s/.../exec`) và dán vào `googleSheetApiUrl` trong file **`js/config.js`**.
+5. Khi đẩy toàn bộ thư mục lên GitHub Pages, người quản lý chỉ cần mở đúng link `.../loi-chuc.html` là mọi lời chúc từ điện thoại khách mời tự động lưu vào Google Sheet và bay lên màn hình.
+
+## Chạy thử cục bộ trên máy tính
+```bash
+node server.js
+```
+Khi `googleSheetApiUrl` trong `js/config.js` đang để trống `""`, web tự dùng `/api/wishes` cục bộ (`data/wishes.json`).
