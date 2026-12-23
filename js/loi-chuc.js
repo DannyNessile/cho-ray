@@ -128,20 +128,20 @@
   }
 
   async function fetchServerWishes(highlightNew = false) {
-    const local = loadLocalWishes();
     try {
       const res = await fetch(API_URL, { cache: "no-store" });
       if (res.ok) {
         const data = await res.json();
         if (Array.isArray(data.wishes)) {
-          mergeWishes([...data.wishes, ...local], highlightNew);
+          // Google Sheets / server is the single source of truth so deleting rows in Sheets removes them everywhere
+          mergeWishes(data.wishes, highlightNew);
           return;
         }
       }
     } catch {
-      // Static fallback
+      // Offline / static fallback
     }
-    mergeWishes(local, highlightNew);
+    mergeWishes(loadLocalWishes(), highlightNew);
   }
 
   function getCombinedPool() {
