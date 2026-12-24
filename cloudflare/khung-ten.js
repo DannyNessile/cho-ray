@@ -25,8 +25,7 @@ const toOrigin = (attr) => ({
 // Câu chữ trên khung xem trước Zalo: sửa ở đây rồi triển khai lại Worker
 const previewText = (name, role) => ({
   title: "Kính gửi " + name + (role ? ", " + role : ""),
-  detail: "Phòng Thiết bị y tế trân trọng kính mời đến dự Họp mặt Tất niên lúc 17 giờ, thứ Sáu, ngày 08/01/2027, " +
-    "tại Câu lạc bộ Cán bộ viên chức, Bệnh viện Chợ Rẫy."
+  detail: "Phòng Thiết bị y tế trân trọng kính mời " + name + " tham dự buổi Họp mặt Tất niên ngày 08/01/2027."
 });
 
 const SLUG_PATH = /^\/([a-z0-9-]{1,80})$/;
