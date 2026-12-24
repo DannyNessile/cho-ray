@@ -22,10 +22,14 @@ const toOrigin = (attr) => ({
   }
 });
 
+// "Anh" hoặc "Chị" chỉ khi danh sách ghi rõ ở đầu tên (cột danh xưng), còn lại là "Anh/Chị": không đoán qua tên.
+// Cần từ 3 chữ trở lên để khách tên "Anh Thư" không bị hiểu nhầm là "Anh".
+const address = (name) => (name.match(/^(Anh|Chị) \S+ \S/i) ? (/^anh/i.test(name) ? "Anh" : "Chị") : "Anh/Chị");
+
 // Câu chữ trên khung xem trước Zalo: sửa ở đây rồi triển khai lại Worker
 const previewText = (name, role) => ({
   title: "Kính gửi " + name + (role ? ", " + role : ""),
-  detail: "Phòng Thiết bị y tế trân trọng kính mời " + name + " tham dự buổi Họp mặt Tất niên ngày 08/01/2027."
+  detail: "Phòng Thiết bị y tế trân trọng kính mời " + address(name) + " tham dự buổi Họp mặt Tất niên ngày 08/01/2027."
 });
 
 const SLUG_PATH = /^\/([a-z0-9-]{1,80})$/;
