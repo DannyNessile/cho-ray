@@ -1,12 +1,12 @@
 /**
- * Thư mời Tất niên 2026 | Phòng Thiết Bị Y Tế — Bệnh viện Chợ Rẫy
+ * Thư mời Tất niên - Xuân Đinh Mùi 2027 | Phòng Thiết Bị Y Tế — Bệnh viện Chợ Rẫy
  * Vanilla ES6 — zero dependencies, works via file:// or static hosting.
  */
 
 const CONFIG = {
-  eventTitle: "Họp mặt Tất niên 2026 — Phòng Thiết Bị Y Tế",
+  eventTitle: "Họp mặt Tất niên - Xuân Đinh Mùi 2027 | Phòng Thiết Bị Y Tế",
   eventDescription:
-    "Phòng Thiết bị Y tế Bệnh viện Chợ Rẫy trân trọng kính mời Quý vị đến dự buổi Họp mặt Tất niên năm 2026 và đón chào Xuân Đinh Mùi 2027.",
+    "Phòng Thiết bị Y tế Bệnh viện Chợ Rẫy trân trọng kính mời Quý vị đến dự buổi Họp mặt Tất niên, cùng đón chào Xuân Đinh Mùi 2027.",
   eventLocation:
     "Câu lạc bộ Cán bộ viên chức, Bệnh viện Chợ Rẫy, 201B Nguyễn Chí Thanh, TP.HCM",
   // 17:00 on 08/01/2027 in Asia/Ho_Chi_Minh (+07:00)
@@ -16,9 +16,6 @@ const CONFIG = {
   icsStartUTC: "20270108T100000Z",
   icsEndUTC: "20270108T150000Z",
   defaultGuestName: "Quý Thầy/Cô, Anh/Chị",
-  // Replace with your Google Form / Zalo group / RSVP endpoint when ready
-  rsvpUrl:
-    "mailto:phongthietbiyte@choray.vn?subject=X%C3%A1c%20nh%E1%BA%ADn%20tham%20d%E1%BB%B1%20T%E1%BA%A5t%20ni%C3%AAn%202026&body=K%C3%ADnh%20g%E1%BB%ADi%20Ph%C3%B2ng%20Thi%E1%BA%BFt%20b%E1%BB%8B%20Y%20t%E1%BA%BF%2C%0AT%C3%B4i%20xin%20x%C3%A1c%20nh%E1%BA%ADn%20tham%20d%E1%BB%B1%20bu%E1%BB%95i%20H%E1%BB%8Dp%20m%E1%BA%B7t%20T%E1%BA%A5t%20ni%C3%AAn%202026%20v%C3%A0o%20l%C3%BAc%2017%20gi%E1%BB%9D%20ng%C3%A0y%2008%2F01%2F2027.",
   storageKeyWishes: "cr_tatnien_2026_wishes_v2",
   storageKeyMusicPref: "cr_tatnien_2026_music_muted",
   wishesApiUrl: (window.APP_CONFIG && window.APP_CONFIG.googleSheetApiUrl) || "/api/wishes"
@@ -296,7 +293,7 @@ const CONFIG = {
     if (letterPreviewBtn) letterPreviewBtn.tabIndex = -1;
     window.scrollTo({ top: 0, behavior: "instant" });
     invitationSheet.focus({ preventScroll: true });
-    announce("Đã mở thiệp mời Tất niên 2026");
+    announce("Đã mở thiệp Tất niên");
   }
 
   /* Cỡ thiệp và các điểm trên đường bay, tính theo màn hình của khách (gốc tọa độ: tâm phong bì) */
@@ -633,6 +630,23 @@ const CONFIG = {
   /* =========================================================================
      4. Live Countdown (+07:00)
      ========================================================================= */
+  // Tiệc kết thúc: thiệp mời thành thư cảm ơn. Câu chữ nằm trong thuộc tính data-sau ở index.html
+  let thanksShown = false;
+  function showThanks() {
+    if (thanksShown) return;
+    thanksShown = true;
+    document.querySelectorAll("[data-sau]").forEach((el) => {
+      el.textContent = el.dataset.sau;
+    });
+    for (const id of ["map-link", "calendar-link"]) document.getElementById(id).hidden = true;
+    const albumUrl = (window.APP_CONFIG && window.APP_CONFIG.albumUrl) || "";
+    if (/^https?:\/\//.test(albumUrl)) {
+      const albumLink = document.getElementById("album-link");
+      albumLink.href = albumUrl;
+      albumLink.hidden = false;
+    }
+  }
+
   function initCountdown() {
     const startMs = new Date(CONFIG.eventStartISO).getTime();
     const endMs = new Date(CONFIG.eventEndISO).getTime();
@@ -648,8 +662,11 @@ const CONFIG = {
       return String(n).padStart(2, "0");
     }
 
+    // Xem trước lời cảm ơn: thêm ?xem=cam-on vào đường dẫn
+    const previewThanks = new URLSearchParams(window.location.search).get("xem") === "cam-on";
+
     function tick() {
-      const now = Date.now();
+      const now = previewThanks ? Infinity : Date.now();
       if (now < startMs) {
         const diff = startMs - now;
         const days = Math.floor(diff / 86400000);
@@ -668,12 +685,13 @@ const CONFIG = {
         digitsEl.hidden = true;
         labelEl.hidden = true;
         statusEl.hidden = false;
-        statusEl.textContent = "Buổi tiệc Tất niên 2026 đang diễn ra!";
+        statusEl.textContent = "Buổi tiệc Tất niên - Xuân Đinh Mùi 2027 đang diễn ra!";
       } else {
         digitsEl.hidden = true;
         labelEl.hidden = true;
         statusEl.hidden = false;
-        statusEl.textContent = "Buổi tiệc Tất niên 2026 đã khép lại — Chúc mừng Xuân Đinh Mùi 2027!";
+        showThanks();
+        statusEl.textContent = "Buổi tiệc đã khép lại. Chúc mừng Xuân Đinh Mùi 2027!";
       }
     }
 

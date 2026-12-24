@@ -1,6 +1,6 @@
 BEGIN:VCALENDAR
 VERSION:2.0
-PRODID:-//Cho Ray Hospital//Tat Nien 2026//VI
+PRODID:-//Cho Ray Hospital//Tat Nien 2027//VI
 CALSCALE:GREGORIAN
 METHOD:PUBLISH
 BEGIN:VEVENT
@@ -8,11 +8,12 @@ UID:tat-nien-2026-tbyt-choray@choray.vn
 DTSTAMP:20261224T000000Z
 DTSTART:20270108T100000Z
 DTEND:20270108T150000Z
-SUMMARY:Họp mặt Tất niên 2026 — Phòng Thiết Bị Y Tế
+SUMMARY:Họp mặt Tất niên - Xuân Đinh Mùi 2027 | Phòng Thiết 
+ Bị Y Tế
 LOCATION:Câu lạc bộ Cán bộ viên chức\, Bệnh viện Chợ R
  ẫy\, 201B Nguyễn Chí Thanh\, TP.HCM
 DESCRIPTION:Phòng Thiết bị Y tế Bệnh viện Chợ Rẫy trân tr
- ọng kính mời Quý vị đến dự buổi Họp mặt Tất niên n
- ăm 2026 và đón chào Xuân Đinh Mùi 2027.
+ ọng kính mời Quý vị đến dự buổi Họp mặt Tất niên\,
+  cùng đón chào Xuân Đinh Mùi 2027.
 END:VEVENT
 END:VCALENDAR

@@ -2,7 +2,7 @@
  * Google Apps Script — Lưu & đồng bộ Lời chúc Xuân Đinh Mùi 2027 (Phòng Thiết Bị Y Tế — BV Chợ Rẫy)
  *
  * HƯỚNG DẪN CÀI ĐẶT (chỉ làm 1 lần, mất ~2 phút):
- * 1. Tạo 1 file Google Sheets mới (đặt tên ví dụ: "Loi chuc Tat nien 2026 - Phong TBYT").
+ * 1. Tạo 1 file Google Sheets mới (đặt tên ví dụ: "Loi chuc Tat nien 2027 - Phong TBYT").
  * 2. Trên thanh menu Google Sheets, chọn: Tiện ích mở rộng -> Apps Script.
  * 3. Xóa toàn bộ code mẫu trong khung soạn thảo, copy-paste toàn bộ file này vào và bấm Lưu (Ctrl + S).
  * 4. Bấm nút "Triển khai" (Deploy) góc trên phải -> "Tùy chọn triển khai mới" (New deployment):
