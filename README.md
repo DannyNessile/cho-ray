@@ -1,4 +1,4 @@
-# Thư mời Tất niên 2026 | Phòng Thiết Bị Y Tế — Bệnh viện Chợ Rẫy
+# Thư mời Tất niên - Xuân Đinh Mùi 2027 | Phòng Thiết Bị Y Tế — Bệnh viện Chợ Rẫy
 
 Phiên bản thiết kế lại theo phong cách **Xanh Navy hoàng gia (`#062349`) — Nhũ vàng kim (`#F2D788`) — Giấy kem mỹ thuật (`#FAF6EC`)**, hiển thị toàn trang trên máy tính và tương thích mobile.
 

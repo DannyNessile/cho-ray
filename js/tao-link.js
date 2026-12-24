@@ -1,6 +1,6 @@
 /**
  * Công cụ Ban Tổ Chức: Nhập danh sách khách mời từ file Excel (.xlsx / .xls / .csv)
- * và xuất đường dẫn cá nhân hóa (?ten=...) cho Thư mời Tất niên 2026 — Phòng Thiết Bị Y Tế.
+ * và xuất đường dẫn cá nhân hóa (?ten=...) cho Thư mời Tất niên - Xuân Đinh Mùi 2027 — Phòng Thiết Bị Y Tế.
  */
 (() => {
   const dropzone = document.getElementById("dropzone");
@@ -438,7 +438,7 @@
       ws["!cols"] = [{ wch: 14 }, { wch: 24 }, { wch: 10 }, { wch: 26 }];
       const wb = window.XLSX.utils.book_new();
       window.XLSX.utils.book_append_sheet(wb, ws, "DanhSachKhachMoi");
-      window.XLSX.writeFile(wb, "Mau-Danh-Sach-Khach-Moi-Tat-Nien-2026.xlsx");
+      window.XLSX.writeFile(wb, "Mau-Danh-Sach-Khach-Moi-Tat-Nien-2027.xlsx");
       showToast("Đã tải file Excel mẫu (.xlsx).");
       return;
     }
@@ -448,7 +448,7 @@
     const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
-    a.download = "Mau-Danh-Sach-Khach-Moi-Tat-Nien-2026.csv";
+    a.download = "Mau-Danh-Sach-Khach-Moi-Tat-Nien-2027.csv";
     a.click();
     showToast("Đã tải file mẫu (.csv).");
   });
@@ -479,7 +479,7 @@
       ws["!cols"] = Object.keys(outRows[0]).map((key) => ({ wch: wide[key] || 18 }));
       const wb = window.XLSX.utils.book_new();
       window.XLSX.utils.book_append_sheet(wb, ws, "LinkThiepMoi");
-      window.XLSX.writeFile(wb, "Danh-Sach-Link-Thiep-Moi-Tat-Nien-2026.xlsx");
+      window.XLSX.writeFile(wb, "Danh-Sach-Link-Thiep-Moi-Tat-Nien-2027.xlsx");
       showToast("Đã xuất file Excel kèm link mời!");
       return;
     }
@@ -492,7 +492,7 @@
     const blob = new Blob(["\uFEFF" + csvLines.join("\n")], { type: "text/csv;charset=utf-8;" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
-    a.download = "Danh-Sach-Link-Thiep-Moi-Tat-Nien-2026.csv";
+    a.download = "Danh-Sach-Link-Thiep-Moi-Tat-Nien-2027.csv";
     a.click();
     showToast("Đã xuất file CSV kèm link mời!");
   });

@@ -62,7 +62,7 @@
     },
     {
       id: "sample-8",
-      author: "Họp mặt Tất niên 2026",
+      author: "Họp mặt Tất niên",
       text: "Chúc buổi tiệc Tất niên thật ấm cúng, ngập tràn tiếng cười và lưu giữ thật nhiều khoảnh khắc đáng nhớ cùng đồng nghiệp!",
       at: Date.now()
     },

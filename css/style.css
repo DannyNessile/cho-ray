@@ -1933,6 +1933,12 @@ body[data-state="hold"] .gift-card__cue { opacity: 1; }
   font-weight: 700;
 }
 
+.countdown-digits[hidden],
+.countdown-strip__label[hidden],
+.countdown-status[hidden] {
+  display: none;
+}
+
 .countdown-status {
   margin: 0;
   font-weight: 600;
@@ -1961,6 +1967,10 @@ body[data-state="hold"] .gift-card__cue { opacity: 1; }
   font-weight: 500;
   cursor: pointer;
   transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.15s ease;
+}
+
+.btn-utility[hidden] {
+  display: none;
 }
 
 .btn-utility:hover {
