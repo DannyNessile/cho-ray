@@ -141,7 +141,7 @@
     }
 
     .dropzone {
-      border: 2px dashed rgba(6, 35, 73, 0.32);
+      border: 2px dashed rgba(122, 17, 22, 0.32);
       border-radius: 12px;
       background: #FFFDF8;
       padding: 24px 20px;
@@ -158,7 +158,7 @@
     .dropzone:hover,
     .dropzone.is-dragover {
       border-color: var(--navy);
-      background: rgba(6, 35, 73, 0.04);
+      background: rgba(122, 17, 22, 0.04);
     }
 
     .dropzone__title {
@@ -174,7 +174,7 @@
 
     .config-card {
       background: #FFFDF8;
-      border: 1px solid rgba(6, 35, 73, 0.14);
+      border: 1px solid rgba(122, 17, 22, 0.14);
       border-radius: 12px;
       padding: 18px;
       display: flex;
@@ -199,16 +199,18 @@
       width: 100%;
       padding: 10px 12px;
       border-radius: 8px;
-      border: 1px solid rgba(6, 35, 73, 0.24);
+      border: 1px solid rgba(122, 17, 22, 0.24);
       background: var(--ivory);
       font: inherit;
       font-size: 0.92rem;
       color: var(--ink);
     }
 
+    .col-selectors[hidden] { display: none; }
+
     .col-selectors {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
+      grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 10px;
     }
 
@@ -268,6 +270,12 @@
 
     .btn:active { transform: scale(0.98); }
 
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      transform: none;
+    }
+
     .btn-primary {
       background: var(--navy);
       color: var(--gold-bright);
@@ -285,10 +293,10 @@
     .btn-outline {
       background: #FFFDF8;
       color: var(--navy);
-      border-color: rgba(6, 35, 73, 0.28);
+      border-color: rgba(122, 17, 22, 0.28);
     }
 
-    .btn-outline:hover { background: rgba(6, 35, 73, 0.06); }
+    .btn-outline:hover { background: rgba(122, 17, 22, 0.06); }
 
     .btn-sm {
       padding: 6px 12px;
@@ -301,7 +309,7 @@
       align-items: center;
       padding: 4px 12px;
       border-radius: 999px;
-      background: rgba(6, 35, 73, 0.08);
+      background: rgba(122, 17, 22, 0.08);
       color: var(--navy);
       font-size: 0.82rem;
       font-weight: 600;
@@ -309,7 +317,7 @@
 
     .table-wrap {
       overflow-x: auto;
-      border: 1px solid rgba(6, 35, 73, 0.14);
+      border: 1px solid rgba(122, 17, 22, 0.14);
       border-radius: 12px;
       background: #FFFDF8;
     }
@@ -323,7 +331,7 @@
     th, td {
       padding: 12px 14px;
       text-align: left;
-      border-bottom: 1px solid rgba(6, 35, 73, 0.1);
+      border-bottom: 1px solid rgba(122, 17, 22, 0.1);
       vertical-align: middle;
     }
 
@@ -335,7 +343,7 @@
     }
 
     tbody tr:hover {
-      background: rgba(6, 35, 73, 0.03);
+      background: rgba(122, 17, 22, 0.03);
     }
 
     .url-cell {
@@ -366,7 +374,7 @@
       z-index: 60;
       padding: 11px 20px;
       border-radius: 999px;
-      background: rgba(4, 22, 47, 0.96);
+      background: rgba(74, 8, 12, 0.96);
       color: var(--ivory);
       border: 1px solid rgba(242, 215, 136, 0.55);
       font-size: 0.875rem;
@@ -397,7 +405,7 @@
 
       <div class="controls-grid">
         <label class="dropzone" id="dropzone" for="excel-input">
-          <svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="#062349" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="#7A1116" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
             <polyline points="14 2 14 8 20 8"></polyline>
             <line x1="12" y1="18" x2="12" y2="12"></line>
@@ -412,6 +420,10 @@
           <div class="field">
             <label for="base-url-input">Đường dẫn trang thiệp mời khi đã đăng lên web</label>
             <input type="url" id="base-url-input" placeholder="https://ten-mien-cua-ban/" />
+          </div>
+          <div class="field">
+            <label for="key-input">Mã ban tổ chức (để tạo link ngắn)</label>
+            <input type="password" id="key-input" autocomplete="off" />
           </div>
           <div class="col-selectors" id="col-selectors" hidden>
             <div class="field">
@@ -430,6 +442,12 @@
                 <option value="">— Không hiển thị —</option>
               </select>
             </div>
+            <div class="field">
+              <label for="gender-col-select">Cột giới tính (tuỳ chọn)</label>
+              <select id="gender-col-select">
+                <option value="">— Mời chung Anh/Chị —</option>
+              </select>
+            </div>
           </div>
         </div>
       </div>
@@ -440,6 +458,7 @@
           <span class="badge" id="guest-count">0 khách mời</span>
         </div>
         <div class="toolbar__right">
+          <button type="button" id="shorten-btn" class="btn btn-gold" disabled>Tạo link ngắn</button>
           <button type="button" id="copy-all-btn" class="btn btn-outline" disabled>Sao chép tất cả link</button>
           <button type="button" id="export-excel-btn" class="btn btn-primary" disabled>Xuất file Excel kèm Link (.xlsx)</button>
         </div>
@@ -451,13 +470,14 @@
             <tr>
               <th style="width: 56px;">STT</th>
               <th>Tên hiển thị trên thiệp</th>
+              <th style="width: 90px;">Xưng hô</th>
               <th>Đường dẫn thiệp mời cá nhân hóa</th>
               <th style="width: 190px;">Thao tác</th>
             </tr>
           </thead>
           <tbody id="guest-table-body">
             <tr>
-              <td colspan="4" class="empty-state">
+              <td colspan="5" class="empty-state">
                 Chưa có dữ liệu. Hãy tải lên file Excel danh sách khách mời hoặc bấm <strong>Tải file Excel mẫu (.xlsx)</strong> để xem cấu trúc gợi ý.
               </td>
             </tr>
