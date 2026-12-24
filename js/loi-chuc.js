@@ -507,7 +507,8 @@
 
   // Subtle ambient gold petals
   function initPetals() {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    // Cùng điều kiện với css/loi-chuc.css
+    if (window.matchMedia("(prefers-reduced-motion: reduce) and (hover: none), (prefers-reduced-motion: reduce) and (pointer: coarse)").matches) return;
     const canvas = document.getElementById("wall-petals");
     if (!canvas) return;
     const ctx = canvas.getContext("2d");

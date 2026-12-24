@@ -316,7 +316,8 @@ body {
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
+/* Chỉ xét trên điện thoại, máy tính bảng: laptop chiếu màn LED có thể tắt sẵn hiệu ứng của Windows */
+@media (prefers-reduced-motion: reduce) and (hover: none), (prefers-reduced-motion: reduce) and (pointer: coarse) {
   .ambient-canvas {
     display: none;
   }
