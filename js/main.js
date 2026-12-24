@@ -154,6 +154,7 @@ const CONFIG = {
         node.hidden = true;
       }
     });
+    document.body.classList.toggle("has-guest-role", Boolean(guestRole));
     if (guestName && wishAuthor) {
       wishAuthor.value = guestName;
       wishAuthor.defaultValue = guestName;
@@ -161,6 +162,21 @@ const CONFIG = {
     }
     if (linkHelperDrawer) {
       linkHelperDrawer.hidden = !isOrganizer;
+    }
+  }
+
+  /* Co chữ trên phong bì khi tên/chức vụ dài, để không chạm nút "Mở" và không tràn khung */
+  function fitEnvelopeText() {
+    const frame = document.querySelector(".envelope__frame");
+    if (!frame || !frame.clientHeight) return;
+    const style = getComputedStyle(frame);
+    const room = frame.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
+    const items = Array.from(frame.children).filter((el) => el.offsetHeight);
+    if (!items.length) return;
+    const last = items[items.length - 1];
+    for (let fit = 1; fit >= 0.6; fit -= 0.04) {
+      frame.style.setProperty("--env-fit", fit.toFixed(2));
+      if (last.offsetTop + last.offsetHeight - items[0].offsetTop <= room) break;
     }
   }
 
@@ -713,6 +729,9 @@ const CONFIG = {
      Init
      ========================================================================= */
   applyGuestContext(getUrlContext());
+  fitEnvelopeText();
+  window.addEventListener("resize", fitEnvelopeText);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitEnvelopeText);
   initCountdown();
   setupCalendarAndRsvp();
   setupShareAndLinkBuilder();

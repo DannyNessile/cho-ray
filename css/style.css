@@ -533,12 +533,13 @@ body[data-state="opening"] .envelope-stage {
   margin: auto;
   border: 1px solid rgba(196, 150, 58, 0.7);
   border-radius: 8px;
-  padding: clamp(108px, 27%, 132px) clamp(14px, 5%, 22px) clamp(18px, 5%, 26px);
+  /* Chừa trọn nút "Mở" phía trên; --env-fit do js/main.js co lại khi tên/chức vụ dài */
+  padding: min(calc(30% + 37px), 146px) clamp(14px, 5%, 22px) clamp(18px, 5%, 26px);
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 16px;
+  gap: calc(16px * (2.5 * var(--env-fit, 1) - 1.5));
   text-align: center;
   color: #961E1B;
 }
@@ -568,7 +569,7 @@ body[data-state="opening"] .envelope-stage {
 .envelope__stamp {
   margin: 0;
   font-family: var(--font-title);
-  font-size: clamp(1.12rem, 3.8vw, 1.32rem);
+  font-size: calc(clamp(1.12rem, 3.8vw, 1.32rem) * var(--env-fit, 1));
   letter-spacing: 0.24em;
   padding-left: 0.24em;
   text-transform: uppercase;
@@ -587,7 +588,7 @@ body[data-state="opening"] .envelope-stage {
 
 .envelope__title-main {
   font-family: var(--font-script);
-  font-size: clamp(3.4rem, 13vw, 4.4rem);
+  font-size: calc(clamp(3.4rem, 13vw, 4.4rem) * var(--env-fit, 1));
   font-weight: 400;
   text-transform: none;
   letter-spacing: 0.02em;
@@ -642,7 +643,7 @@ body[data-state="opening"] .envelope-stage {
 
 .envelope__recipient-name {
   font-family: var(--font-title);
-  font-size: clamp(1.26rem, 4.6vw, 1.48rem);
+  font-size: calc(clamp(1.26rem, 4.6vw, 1.48rem) * var(--env-fit, 1));
   font-weight: 700;
   font-variant-numeric: lining-nums;
   color: #8F1B18;
@@ -652,11 +653,12 @@ body[data-state="opening"] .envelope-stage {
 
 .envelope__recipient-role {
   font-family: var(--font-title);
-  font-size: clamp(1.26rem, 4.6vw, 1.48rem);
+  font-size: calc(clamp(1.26rem, 4.6vw, 1.48rem) * var(--env-fit, 1));
   font-weight: 700;
   font-variant-numeric: lining-nums;
-  color: #a8261f;
+  color: #8F1B18;
   line-height: 1.28;
+  overflow-wrap: anywhere;
   margin-top: 2px;
 }
 
@@ -669,7 +671,7 @@ body[data-state="opening"] .envelope-stage {
   top: 0;
   left: 0;
   right: 0;
-  height: 28%;
+  height: 25%;
   z-index: 4;
   border-radius: 14px 14px 0 0;
   overflow: hidden;
@@ -701,7 +703,7 @@ body[data-state="opening"] .envelope-stage {
 
 .wax-seal {
   position: absolute;
-  top: 27%;
+  top: 24%;
   left: 50%;
   transform: translate(-50%, -50%);
   z-index: 5;
@@ -1358,11 +1360,19 @@ body[data-state="entering"] .envelope-stage {
   color: rgba(250, 246, 236, 0.84);
 }
 
+/* Tên và chức vụ khách: cùng cỡ, màu và hiệu ứng với chữ "Mừng Xuân Đinh Mùi 2027" (.festive) */
+.intro-guest-block {
+  width: fit-content;
+  max-width: 100%;
+  margin: 0 auto;
+}
+
 .intro-guest {
   margin: 4px 0 4px;
   font-family: var(--font-title);
   font-size: clamp(1.85rem, 3.1vw, 2.65rem);
-  font-weight: 700;
+  font-weight: 800;
+  letter-spacing: 0.05em;
   font-variant-numeric: lining-nums;
   background: var(--gold-foil);
   -webkit-background-clip: text;
@@ -1370,18 +1380,15 @@ body[data-state="entering"] .envelope-stage {
   color: transparent;
   filter: drop-shadow(0 3px 10px rgba(42, 4, 8, 0.42));
   line-height: 1.22;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
 }
 
-.intro-guest-role {
-  margin: 0 0 8px;
-  font-family: var(--font-sans);
-  font-size: 0.92rem;
-  font-weight: 500;
-  color: rgba(250, 246, 236, 0.88);
-  line-height: 1.35;
+.intro-guest.intro-guest-role {
+  margin-top: 0;
 }
 
-.intro-guest-role[hidden] {
+.intro-guest.intro-guest-role[hidden] {
   display: none;
 }
 
@@ -2177,17 +2184,18 @@ body[data-state="entering"] .envelope-stage {
 
   /* Chữ trên phong bì co theo chiều cao để không rớt dòng, không mất tên khách */
   .envelope__frame {
-    gap: 8px;
+    gap: calc(8px * (2.5 * var(--env-fit, 1) - 1.5));
+    padding-top: min(calc(30% + 37px), 132px);
     padding-bottom: 12px;
   }
 
   .envelope__stamp {
-    font-size: 1.08rem;
+    font-size: calc(1.08rem * var(--env-fit, 1));
     line-height: 1.3;
   }
 
   .envelope__title-main {
-    font-size: clamp(2.6rem, 9.4vh, 4.2rem);
+    font-size: calc(clamp(2.6rem, 9.4vh, 4.2rem) * var(--env-fit, 1));
     white-space: nowrap;
   }
 
@@ -2198,7 +2206,7 @@ body[data-state="entering"] .envelope-stage {
 
   .envelope__recipient-name,
   .envelope__recipient-role {
-    font-size: 1.16rem;
+    font-size: calc(1.16rem * var(--env-fit, 1));
   }
 
   .envelope {
@@ -2392,12 +2400,8 @@ body[data-state="entering"] .envelope-stage {
 
   .intro-guest {
     margin: 2px 0 3px;
-    font-size: clamp(1.36rem, 5.7vw, 1.72rem);
-  }
-
-  .intro-guest-role {
-    margin: 0 0 6px;
-    font-size: 0.78rem;
+    font-size: clamp(0.95rem, 5.7vw, 1.72rem);
+    letter-spacing: 0.03em;
   }
 
   /* Compact First-Screen Ivory Event Card: Calendar Left + Time/Venue Right, Countdown Below */
@@ -2684,7 +2688,18 @@ body[data-state="entering"] .envelope-stage {
   .hero-greeting { margin-top: 1vh; padding-top: 1vh; }
   .intro-lead,
   .intro-body { font-size: clamp(1rem, 2.9vh, 1.6rem); }
-  .intro-guest { margin: 2px 0; font-size: clamp(1.5rem, 4.4vh, 2.4rem); }
+  .intro-guest { margin: 2px 0; font-size: clamp(1.6rem, 4.9vh, 2.6rem); }
+}
+
+/* Laptop rất thấp mà có thêm dòng chức vụ: thu gọn đều để thẻ lịch vẫn nằm trong màn hình đầu */
+@media (min-width: 960px) and (max-height: 700px) {
+  .has-guest-role .ceremonial-stamp { font-size: 3.6vh; }
+  .has-guest-role .hero-event-sub { font-size: 6.6vh; }
+  .has-guest-role .hero-title__main,
+  .has-guest-role .hero-title__spring-words,
+  .has-guest-role .intro-guest { font-size: 4.3vh; }
+  .has-guest-role .hero-title__spring-year { font-size: 4.7vh; }
+  .has-guest-role .intro-guest { margin: 0; line-height: 1.18; }
 }
 
 /* ==========================================================================

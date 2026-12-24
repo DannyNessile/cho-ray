@@ -23,8 +23,14 @@
   let generatedGuests = [];
   let toastTimer = null;
 
-  // Default base URL points to index.html in the same folder
+  // Default base URL points to index.html in the same folder.
+  // Mở công cụ trên máy (localhost / file://) thì vẫn tạo link của trang đã đăng, để khách mở được.
+  const PUBLIC_URL = "https://dannynessile.github.io/cho-ray/";
+
   function getDefaultBaseUrl() {
+    if (!/^https?:$/.test(window.location.protocol) || /^(localhost|127\.0\.0\.1|\[::1\])$/.test(window.location.hostname)) {
+      return PUBLIC_URL;
+    }
     const url = new URL("index.html", window.location.href);
     return url.href;
   }
@@ -74,6 +80,11 @@
       url += `&chucvu=${encodeURIComponent(displayRole)}`;
     }
     return url;
+  }
+
+  // Tin nhắn kèm tên người nhận, để nhìn vào là biết chuyển tiếp cho ai
+  function buildGuestMessage({ displayName, displayRole, url }) {
+    return `Kính gửi: ${displayName}${displayRole ? ` - ${displayRole}` : ""}\n${url}`;
   }
 
   // Fallback CSV parser in case SheetJS CDN is unavailable offline
@@ -221,8 +232,8 @@
       copyBtn.className = "btn btn-primary btn-sm";
       copyBtn.textContent = "Sao chép";
       copyBtn.addEventListener("click", async () => {
-        const ok = await copyText(item.url);
-        showToast(ok ? `Đã sao chép link mời cho ${item.displayName}` : "Không thể sao chép tự động.");
+        const ok = await copyText(buildGuestMessage(item));
+        showToast(ok ? `Đã sao chép tên và link mời của ${item.displayName}` : "Không thể sao chép tự động.");
       });
 
       const previewLink = document.createElement("a");
@@ -355,7 +366,7 @@
 
   // Copy all links
   copyAllBtn.addEventListener("click", async () => {
-    const text = generatedGuests.map((g, i) => `${i + 1}. ${g.displayName}: ${g.url}`).join("\n");
+    const text = generatedGuests.map(buildGuestMessage).join("\n\n");
     const ok = await copyText(text);
     showToast(ok ? `Đã sao chép toàn bộ ${generatedGuests.length} link mời!` : "Không thể sao chép tự động.");
   });
@@ -366,12 +377,13 @@
       STT: i + 1,
       ...g.row,
       "Tên hiển thị trên thiệp": g.displayName,
-      "Link thiệp mời": g.url
+      "Link thiệp mời": g.url,
+      "Tin nhắn gửi khách": buildGuestMessage(g)
     }));
 
     if (typeof window.XLSX !== "undefined") {
       const ws = window.XLSX.utils.json_to_sheet(outRows);
-      ws["!cols"] = [{ wch: 6 }, { wch: 16 }, { wch: 26 }, { wch: 26 }, { wch: 28 }, { wch: 62 }];
+      ws["!cols"] = [{ wch: 6 }, { wch: 16 }, { wch: 26 }, { wch: 26 }, { wch: 28 }, { wch: 62 }, { wch: 62 }];
       const wb = window.XLSX.utils.book_new();
       window.XLSX.utils.book_append_sheet(wb, ws, "LinkThiepMoi");
       window.XLSX.writeFile(wb, "Danh-Sach-Link-Thiep-Moi-Tat-Nien-2026.xlsx");
