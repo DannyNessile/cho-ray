@@ -5,15 +5,16 @@
    ========================================================================== */
 
 :root {
-  --navy-deep: #04162F;
-  --navy: #062349;
-  --navy-mid: #0E376B;
-  --gold: #C99E42;
-  --gold-bright: #F2D788;
-  --gold-text: #8A6418;
-  --ivory: #FAF6EC;
-  --ink: #132238;
-  --ink-muted: #46576F;
+  --navy-deep: #4A080C;
+  --navy: #7A1116;
+  --navy-mid: #9E1C20;
+  --gold: #D4A138;
+  --gold-bright: #F8DE8C;
+  --gold-text: #8F6414;
+  --gold-foil: linear-gradient(135deg, #FFF9DE 0%, #F8DB84 26%, #CF9A2E 52%, #FCE49A 76%, #B47E1E 100%);
+  --ivory: #FAF5E9;
+  --ink: #2E1412;
+  --ink-muted: #6A443E;
 
   --font-display: "Cormorant Garamond", Georgia, serif;
   --font-sans: "Be Vietnam Pro", system-ui, sans-serif;
@@ -33,9 +34,9 @@ body {
   font-family: var(--font-sans);
   color: var(--ivory);
   background:
-    radial-gradient(circle at 50% 18%, rgba(56, 132, 224, 0.42), transparent 60%),
-    radial-gradient(circle at 82% 85%, rgba(235, 196, 98, 0.2), transparent 52%),
-    linear-gradient(165deg, #0A2A56 0%, #103D7A 50%, #08234A 100%);
+    radial-gradient(circle at 50% 18%, rgba(212, 54, 48, 0.42), transparent 60%),
+    radial-gradient(circle at 82% 85%, rgba(242, 206, 112, 0.22), transparent 52%),
+    linear-gradient(165deg, #6B0E14 0%, #92181E 50%, #500A0F 100%);
 }
 
 body::before {
@@ -87,8 +88,8 @@ body {
   align-items: center;
   justify-content: space-between;
   gap: 14px 24px;
-  border-bottom: 1px solid rgba(242, 215, 136, 0.22);
-  background: linear-gradient(180deg, rgba(4, 22, 47, 0.76), rgba(4, 22, 47, 0.16));
+  border-bottom: 1px solid rgba(245, 215, 134, 0.28);
+  background: linear-gradient(180deg, rgba(74, 8, 12, 0.78), rgba(74, 8, 12, 0.16));
 }
 
 .wall-brand {
@@ -120,10 +121,11 @@ body {
   font-size: clamp(1.65rem, 3.1vw, 2.55rem);
   font-weight: 700;
   line-height: 1.05;
-  background: linear-gradient(180deg, #FFF7DC 0%, #EBC971 58%, #BE8F32 100%);
+  background: var(--gold-foil);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
+  filter: drop-shadow(0 4px 12px rgba(42, 4, 8, 0.45));
 }
 
 .wall-stats {
@@ -179,14 +181,14 @@ body {
     0 22px 48px rgba(242, 215, 136, 0.28);
 }
 
-/* Alternating Royal Navy Wish Card Variant */
+/* Alternating Royal Crimson Wish Card Variant */
 .floating-card--navy {
-  background: linear-gradient(155deg, #0E386C 0%, #062349 100%);
+  background: linear-gradient(155deg, #A32024 0%, #6D0E14 100%);
   color: var(--ivory);
-  border: 1.5px solid rgba(242, 215, 136, 0.68);
+  border: 1.5px solid rgba(245, 215, 134, 0.72);
   box-shadow:
-    0 20px 44px rgba(2, 10, 24, 0.52),
-    inset 0 0 0 4px rgba(242, 215, 136, 0.1);
+    0 20px 44px rgba(34, 4, 7, 0.48),
+    inset 0 0 0 4px rgba(245, 215, 134, 0.12);
 }
 
 /* Far depth subtle atmospheric softness */
