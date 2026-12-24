@@ -208,7 +208,7 @@
       if (item.displayRole) {
         const br = document.createElement("br");
         const sub = document.createElement("small");
-        sub.style.color = "#46576F";
+        sub.style.color = "#6A443E";
         sub.textContent = item.displayRole;
         tdName.appendChild(br);
         tdName.appendChild(sub);

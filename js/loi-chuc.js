@@ -251,6 +251,13 @@
     return bestY;
   }
 
+  // Thiệp phóng quanh tâm, còn x/y là góc trái trên của thiệp sau khi phóng: bù phần lệch để không đè nhau
+  function placeCard(c, y) {
+    const offX = (c.width * (c.scale - 1)) / 2;
+    const offY = (c.height * (c.scale - 1)) / 2;
+    c.el.style.transform = `translate3d(${(c.x + offX).toFixed(1)}px, ${(y + offY).toFixed(1)}px, 0) scale(${c.scale.toFixed(3)}) rotate(${c.tilt.toFixed(2)}deg)`;
+  }
+
   function spawnCard(initialX = null) {
     const stageW = stageEl.clientWidth || window.innerWidth;
     const stageH = stageEl.clientHeight || window.innerHeight * 0.8;
@@ -260,7 +267,6 @@
 
     const depth = isHero ? rand(0.88, 1.0) : Math.random();
     const scale = isHero ? rand(1.04, 1.12) : 0.74 + depth * 0.36; // 0.74 -> 1.10
-    const opacity = isHero ? 1 : 0.78 + depth * 0.22;
     const zIndex = isHero ? 99 : Math.round(10 + depth * 82);
 
     // Varied horizontal velocities (negative = moving right to left)
@@ -269,7 +275,6 @@
 
     const el = createCardElement(wish, totalSpawned++, depth);
     el.style.zIndex = String(zIndex);
-    el.style.opacity = opacity.toFixed(2);
     stageEl.appendChild(el);
 
     const width = el.offsetWidth || 390;
@@ -302,7 +307,7 @@
     };
     cardObj.tilt = cardObj.baseTilt;
 
-    el.style.transform = `translate3d(${cardObj.x}px, ${cardObj.y}px, 0) scale(${cardObj.scale.toFixed(3)}) rotate(${cardObj.tilt.toFixed(2)}deg)`;
+    placeCard(cardObj, cardObj.y);
     activeCards.push(cardObj);
     return cardObj;
   }
@@ -457,8 +462,7 @@
     resolvePhysicsCollisions();
 
     for (const c of activeCards) {
-      const renderY = c.y + Math.sin(c.bobPhase) * c.bobAmp;
-      c.el.style.transform = `translate3d(${c.x.toFixed(1)}px, ${renderY.toFixed(1)}px, 0) scale(${c.scale.toFixed(3)}) rotate(${c.tilt.toFixed(2)}deg)`;
+      placeCard(c, c.y + Math.sin(c.bobPhase) * c.bobAmp);
     }
 
     spawnCooldown -= dt;

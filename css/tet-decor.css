@@ -19,7 +19,7 @@
 
 .tet-corner {
   position: fixed;
-  z-index: 2;
+  z-index: 1; /* nằm sau phong bì, không bao giờ che tên khách */
   transition: opacity 0.4s ease;
 }
 

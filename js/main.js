@@ -8,11 +8,11 @@ const CONFIG = {
   eventDescription:
     "Phòng Thiết bị Y tế Bệnh viện Chợ Rẫy trân trọng kính mời Quý vị đến dự buổi Họp mặt Tất niên năm 2026 và đón chào Xuân Đinh Mùi 2027.",
   eventLocation:
-    "Câu lạc bộ Cán bộ viên chức, Bệnh viện Chợ Rẫy, 201B Nguyễn Chí Thanh, Quận 5, TP.HCM",
+    "Câu lạc bộ Cán bộ viên chức, Bệnh viện Chợ Rẫy, 201B Nguyễn Chí Thanh, TP.HCM",
   // 17:00 on 08/01/2027 in Asia/Ho_Chi_Minh (+07:00)
   eventStartISO: "2027-01-08T17:00:00+07:00",
   eventEndISO: "2027-01-08T21:00:00+07:00",
-  // UTC format for .ics and Google Calendar (17:00 +07:00 => 10:00Z, 21:00 +07:00 => 14:00Z)
+  // Giờ UTC cho Google Calendar; đổi giờ tiệc thì sửa cả assets/tat-nien-2027.ics (17:00 +07:00 => 10:00Z, 21:00 +07:00 => 14:00Z)
   icsStartUTC: "20270108T100000Z",
   icsEndUTC: "20270108T140000Z",
   defaultGuestName: "Quý Thầy/Cô, Anh/Chị",
@@ -45,8 +45,7 @@ const CONFIG = {
 
   const guestNameNodes = document.querySelectorAll(".js-guest-name");
   const guestRoleNodes = document.querySelectorAll(".js-guest-role");
-  const downloadIcsBtn = document.getElementById("download-ics-btn");
-  const gcalLink = document.getElementById("gcal-link");
+  const calendarLink = document.getElementById("calendar-link");
   const rsvpLink = document.getElementById("rsvp-link");
   const shareBtn = document.getElementById("share-btn");
 
@@ -62,7 +61,6 @@ const CONFIG = {
   const linkPreview = document.getElementById("link-preview");
 
   // State
-  let initialAutoOpenTimer = null;
   let autoOpenTimer = null;
   let enterTimer = null;
   let toastTimer = null;
@@ -239,7 +237,7 @@ const CONFIG = {
   }
 
   /* =========================================================================
-     3. Envelope State Machine (closed -> peek [click or 10s auto] -> entering -> open -> closed)
+     3. Envelope State Machine (closed -> peek [khách bấm "Mở"] -> entering -> open -> closed)
      ========================================================================= */
   function revealFullInvitation() {
     if (body.dataset.state !== "peek") return;
@@ -267,7 +265,6 @@ const CONFIG = {
 
   function openEnvelopeToPeek() {
     if (body.dataset.state !== "closed") return;
-    clearTimeout(initialAutoOpenTimer);
     tryPlayMusic();
 
     if (prefersReducedMotion) {
@@ -292,7 +289,6 @@ const CONFIG = {
   }
 
   function closeInvitation() {
-    clearTimeout(initialAutoOpenTimer);
     clearTimeout(autoOpenTimer);
     clearTimeout(enterTimer);
     body.dataset.state = "closed";
@@ -357,10 +353,10 @@ const CONFIG = {
   }
 
   /* =========================================================================
-     5. Calendar (.ics Download + Google Calendar Link) & RSVP
+     5. Thêm vào lịch (máy Apple mở tệp .ics có sẵn, máy khác mở Google Calendar) & RSVP
      ========================================================================= */
   function setupCalendarAndRsvp() {
-    if (gcalLink) {
+    if (calendarLink && !/iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent)) {
       const gcalParams = new URLSearchParams({
         action: "TEMPLATE",
         text: CONFIG.eventTitle,
@@ -368,7 +364,7 @@ const CONFIG = {
         details: CONFIG.eventDescription,
         location: CONFIG.eventLocation
       });
-      gcalLink.href = `https://calendar.google.com/calendar/render?${gcalParams.toString()}`;
+      calendarLink.href = `https://calendar.google.com/calendar/render?${gcalParams.toString()}`;
     }
 
     if (rsvpLink) {
@@ -381,38 +377,6 @@ const CONFIG = {
           behavior: prefersReducedMotion ? "auto" : "smooth",
           block: "end"
         });
-      });
-    }
-
-    if (downloadIcsBtn) {
-      downloadIcsBtn.addEventListener("click", () => {
-        const icsLines = [
-          "BEGIN:VCALENDAR",
-          "VERSION:2.0",
-          "PRODID:-//Cho Ray Hospital//Tat Nien 2026//VI",
-          "CALSCALE:GREGORIAN",
-          "METHOD:PUBLISH",
-          "BEGIN:VEVENT",
-          "UID:tat-nien-2026-tbyt-choray@choray.vn",
-          `DTSTAMP:${CONFIG.icsStartUTC}`,
-          `DTSTART:${CONFIG.icsStartUTC}`,
-          `DTEND:${CONFIG.icsEndUTC}`,
-          `SUMMARY:${CONFIG.eventTitle}`,
-          `LOCATION:${CONFIG.eventLocation}`,
-          `DESCRIPTION:${CONFIG.eventDescription}`,
-          "END:VEVENT",
-          "END:VCALENDAR"
-        ];
-        const blob = new Blob([icsLines.join("\r\n")], { type: "text/calendar;charset=utf-8" });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement("a");
-        a.href = url;
-        a.download = "Thu-moi-Tat-nien-2026-Phong-TBYT.ics";
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        setTimeout(() => URL.revokeObjectURL(url), 1000);
-        showToast("Đã tải tệp lịch (.ics) xuống thiết bị.");
       });
     }
   }
@@ -744,11 +708,4 @@ const CONFIG = {
   if (closeBtn) closeBtn.addEventListener("click", closeInvitation);
   if (navCloseBtn) navCloseBtn.addEventListener("click", closeInvitation);
   musicButtons.forEach((btn) => btn.addEventListener("click", toggleMusic));
-
-  // Auto-open the closed envelope after 5s on initial load if the guest hasn't tapped "Mở" yet
-  initialAutoOpenTimer = setTimeout(() => {
-    if (body.dataset.state === "closed") {
-      openEnvelopeToPeek();
-    }
-  }, 5000);
 })();

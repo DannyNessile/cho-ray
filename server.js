@@ -24,6 +24,7 @@ const MIME = {
   ".jpg": "image/jpeg",
   ".jpeg": "image/jpeg",
   ".mp3": "audio/mpeg",
+  ".ics": "text/calendar; charset=utf-8",
   ".woff": "font/woff",
   ".woff2": "font/woff2"
 };
