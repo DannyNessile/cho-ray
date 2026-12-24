@@ -12,6 +12,8 @@
   const nameColSelect = document.getElementById("name-col-select");
   const roleColSelect = document.getElementById("role-col-select");
   const downloadTemplateBtn = document.getElementById("download-template-btn");
+  const keyInput = document.getElementById("key-input");
+  const shortenBtn = document.getElementById("shorten-btn");
   const copyAllBtn = document.getElementById("copy-all-btn");
   const exportExcelBtn = document.getElementById("export-excel-btn");
   const guestCountEl = document.getElementById("guest-count");
@@ -31,6 +33,14 @@
   }
 
   baseUrlInput.value = getDefaultBaseUrl();
+
+  // Nhớ mã ban tổ chức trên máy này để lần sau khỏi nhập
+  const KEY_STORAGE = "cr_tatnien_link_key";
+  try {
+    keyInput.value = localStorage.getItem(KEY_STORAGE) || "";
+  } catch {
+    // Trình duyệt chặn lưu trữ: nhập tay mỗi lần
+  }
 
   function showToast(msg) {
     toastEl.textContent = msg;
@@ -80,6 +90,49 @@
   // Tin nhắn kèm tên người nhận, để nhìn vào là biết chuyển tiếp cho ai
   function buildGuestMessage({ displayName, displayRole, url }) {
     return `Kính gửi: ${displayName}${displayRole ? ` - ${displayRole}` : ""}\n${url}`;
+  }
+
+  // Đổi link dài (?ten=...) thành link ngắn /nguyen-van-a, lưu trên Worker (cloudflare/khung-ten.js)
+  async function shortenLinks() {
+    const key = keyInput.value.trim();
+    if (!key) {
+      showToast("Vui lòng nhập mã ban tổ chức trước.");
+      keyInput.focus();
+      return;
+    }
+    const batch = generatedGuests;
+    const base = (baseUrlInput.value || getDefaultBaseUrl()).trim();
+    shortenBtn.disabled = true;
+    shortenBtn.textContent = "Đang tạo...";
+    try {
+      const res = await fetch(new URL("/api/links", base), {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
+        body: JSON.stringify({ guests: batch.map((g) => ({ ten: g.displayName, chucvu: g.displayRole })) })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !Array.isArray(data.slugs) || data.slugs.length !== batch.length) {
+        showToast(data.error || "Chưa tạo được link ngắn, link dài vẫn dùng được.");
+        return;
+      }
+      try {
+        localStorage.setItem(KEY_STORAGE, key);
+      } catch {
+        // Không lưu được thì thôi
+      }
+      batch.forEach((g, i) => {
+        g.url = new URL(`/${data.slugs[i]}`, base).href;
+      });
+      if (batch === generatedGuests) {
+        renderTable();
+        showToast(`Đã tạo ${batch.length} link ngắn.`);
+      }
+    } catch {
+      showToast("Không kết nối được máy chủ link, link dài vẫn dùng được.");
+    } finally {
+      shortenBtn.textContent = "Tạo link ngắn";
+      shortenBtn.disabled = generatedGuests.length === 0;
+    }
   }
 
   // Fallback CSV parser in case SheetJS CDN is unavailable offline
@@ -183,7 +236,12 @@
       generatedGuests.push({ row, displayName, displayRole, url });
     });
 
+    renderTable();
+  }
+
+  function renderTable() {
     guestCountEl.textContent = `${generatedGuests.length} khách mời`;
+    shortenBtn.disabled = generatedGuests.length === 0;
     copyAllBtn.disabled = generatedGuests.length === 0;
     exportExcelBtn.disabled = generatedGuests.length === 0;
 
@@ -227,8 +285,9 @@
       copyBtn.className = "btn btn-primary btn-sm";
       copyBtn.textContent = "Sao chép";
       copyBtn.addEventListener("click", async () => {
-        const ok = await copyText(buildGuestMessage(item));
-        showToast(ok ? `Đã sao chép tên và link mời của ${item.displayName}` : "Không thể sao chép tự động.");
+        // Chỉ chép link: khung xem trước trên Zalo đã có sẵn "Kính gửi ..."
+        const ok = await copyText(item.url);
+        showToast(ok ? `Đã sao chép link mời của ${item.displayName}` : "Không thể sao chép tự động.");
       });
 
       const previewLink = document.createElement("a");
@@ -239,6 +298,14 @@
       previewLink.textContent = "Xem thử";
 
       actions.appendChild(copyBtn);
+      if (navigator.share) {
+        const shareBtn = document.createElement("button");
+        shareBtn.type = "button";
+        shareBtn.className = "btn btn-gold btn-sm";
+        shareBtn.textContent = "Chia sẻ";
+        shareBtn.addEventListener("click", () => navigator.share({ url: item.url }).catch(() => {}));
+        actions.appendChild(shareBtn);
+      }
       actions.appendChild(previewLink);
       tdActions.appendChild(actions);
 
@@ -358,6 +425,8 @@
     a.click();
     showToast("Đã tải file mẫu (.csv).");
   });
+
+  shortenBtn.addEventListener("click", shortenLinks);
 
   // Copy all links
   copyAllBtn.addEventListener("click", async () => {

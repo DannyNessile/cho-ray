@@ -421,6 +421,10 @@
             <label for="base-url-input">Đường dẫn trang thiệp mời khi đã đăng lên web</label>
             <input type="url" id="base-url-input" placeholder="https://ten-mien-cua-ban/" />
           </div>
+          <div class="field">
+            <label for="key-input">Mã ban tổ chức (để tạo link ngắn)</label>
+            <input type="password" id="key-input" autocomplete="off" />
+          </div>
           <div class="col-selectors" id="col-selectors" hidden>
             <div class="field">
               <label for="prefix-col-select">Cột danh xưng (tuỳ chọn)</label>
@@ -448,6 +452,7 @@
           <span class="badge" id="guest-count">0 khách mời</span>
         </div>
         <div class="toolbar__right">
+          <button type="button" id="shorten-btn" class="btn btn-gold" disabled>Tạo link ngắn</button>
           <button type="button" id="copy-all-btn" class="btn btn-outline" disabled>Sao chép tất cả link</button>
           <button type="button" id="export-excel-btn" class="btn btn-primary" disabled>Xuất file Excel kèm Link (.xlsx)</button>
         </div>

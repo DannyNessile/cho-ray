@@ -119,11 +119,12 @@ const CONFIG = {
   function getUrlContext() {
     try {
       const params = new URLSearchParams(window.location.search);
-      const rawName = params.get("ten");
+      // Link ngắn: Worker ghi tên và chức vụ vào <body data-ten data-chucvu>
+      const rawName = params.get("ten") || document.body.dataset.ten;
       const cleanedName = rawName ? rawName.trim().replace(/\s+/g, " ").slice(0, 60) : null;
       const isInvalidName = !cleanedName || /^(null|undefined)$/i.test(cleanedName);
 
-      const rawRole = params.get("chucvu") || params.get("chucvi") || params.get("cv");
+      const rawRole = params.get("chucvu") || params.get("chucvi") || params.get("cv") || document.body.dataset.chucvu;
       const cleanedRole = rawRole ? rawRole.trim().replace(/\s+/g, " ").slice(0, 120) : null;
       const isInvalidRole = !cleanedRole || /^(null|undefined)$/i.test(cleanedRole);
 

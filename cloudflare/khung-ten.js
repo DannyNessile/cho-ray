@@ -1,7 +1,11 @@
 /**
  * Cloudflare Worker "cho-ray": đứng trước trang thiệp trên GitHub Pages, điền tên khách vào
- * khung xem trước của Zalo/Facebook (thẻ og:*) theo ?ten=...&chucvu=... trên link.
- * Không lưu và không ghi log tên khách. Trang gốc lỗi thì chuyển thẳng sang GitHub Pages.
+ * khung xem trước của Zalo/Facebook (thẻ og:*). Trang gốc lỗi thì chuyển thẳng sang GitHub Pages.
+ *
+ * Hai loại link, cùng chạy song song:
+ *   /nguyen-van-a              link ngắn: tên và chức vụ nằm trong D1 (biến DB, bảng cloudflare/bang-link.sql)
+ *   /?ten=...&chucvu=...       link dài đã gửi từ trước, không lưu gì
+ * tao-link.html tạo link ngắn qua POST /api/links, kèm mã ban tổ chức (secret LINK_KEY).
  */
 const ORIGIN = "https://dannynessile.github.io/cho-ray/";
 
@@ -18,6 +22,86 @@ const toOrigin = (attr) => ({
   }
 });
 
+// Câu chữ trên khung xem trước Zalo: sửa ở đây rồi triển khai lại Worker
+const previewText = (name, role) => ({
+  title: "Kính gửi " + name + (role ? ", " + role : ""),
+  detail: "Phòng Thiết bị y tế trân trọng kính mời đến dự Họp mặt Tất niên lúc 17 giờ, thứ Sáu, ngày 08/01/2027, " +
+    "tại Câu lạc bộ Cán bộ viên chức, Bệnh viện Chợ Rẫy."
+});
+
+const SLUG_PATH = /^\/([a-z0-9-]{1,80})$/;
+const MAX_GUESTS = 1000;
+
+const toSlug = (name) =>
+  name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[đĐ]/g, "d").toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-").slice(0, 70).replace(/^-+|-+$/g, "") || "khach-moi";
+
+const json = (status, data) =>
+  new Response(JSON.stringify(data), {
+    status,
+    headers: {
+      "Content-Type": "application/json; charset=utf-8",
+      "Cache-Control": "no-store",
+      "Access-Control-Allow-Origin": "*",
+      "Access-Control-Allow-Methods": "POST, OPTIONS",
+      "Access-Control-Allow-Headers": "Authorization, Content-Type"
+    }
+  });
+
+async function sameKey(given, expected) {
+  const hash = (text) => crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+  const [a, b] = await Promise.all([hash(given), hash(expected)]);
+  return crypto.subtle.timingSafeEqual(a, b);
+}
+
+// Cùng tên và chức vụ thì trả lại link cũ; trùng tên nhưng khác chức vụ thì thêm -2, -3...
+// Link đã tạo không bao giờ bị đổi nội dung.
+async function createLinks(request, env) {
+  if (request.method === "OPTIONS") return json(200, {});
+  if (request.method !== "POST") return json(405, { error: "Method Not Allowed" });
+  if (!env.DB || !env.LINK_KEY) return json(503, { error: "Worker chưa cài DB hoặc LINK_KEY." });
+
+  const given = (request.headers.get("Authorization") || "").replace(/^Bearer /, "");
+  if (!(await sameKey(given, env.LINK_KEY))) return json(401, { error: "Sai mã ban tổ chức." });
+
+  const body = await request.json().catch(() => null);
+  const guests = body && Array.isArray(body.guests) ? body.guests : [];
+  if (!guests.length || guests.length > MAX_GUESTS) return json(400, { error: `Cần từ 1 đến ${MAX_GUESTS} khách.` });
+
+  const { results } = await env.DB.prepare("SELECT slug, ten, chucvu FROM links").all();
+  const taken = new Map(results.map((r) => [r.slug, r]));
+  const added = [];
+  const slugs = [];
+  for (const guest of guests) {
+    const ten = clean(String((guest && guest.ten) || ""), 60);
+    const chucvu = clean(String((guest && guest.chucvu) || ""), 120);
+    if (!ten) return json(400, { error: "Có khách thiếu tên." });
+    const base = toSlug(ten);
+    let slug = base;
+    for (let n = 2; taken.has(slug); n++) {
+      const row = taken.get(slug);
+      if (row.ten === ten && row.chucvu === chucvu) break;
+      slug = `${base}-${n}`;
+    }
+    if (!taken.has(slug)) {
+      taken.set(slug, { ten, chucvu });
+      added.push([slug, ten, chucvu]);
+    }
+    slugs.push(slug);
+  }
+
+  if (added.length) {
+    try {
+      await env.DB.prepare(
+        "INSERT INTO links (slug, ten, chucvu) SELECT value->>0, value->>1, value->>2 FROM json_each(?1)"
+      ).bind(JSON.stringify(added)).run();
+    } catch {
+      return json(409, { error: "Có người khác vừa tạo link cùng lúc, vui lòng bấm lại." });
+    }
+  }
+  return json(200, { slugs });
+}
+
 const setContent = (text) => ({
   element(el) {
     el.setAttribute("content", text);
@@ -25,31 +109,44 @@ const setContent = (text) => ({
 });
 
 export default {
-  async fetch(request) {
+  async fetch(request, env) {
+    const url = new URL(request.url);
+    if (url.pathname === "/api/links") return createLinks(request, env);
+
     if (request.method !== "GET" && request.method !== "HEAD") {
       return new Response("Method Not Allowed", { status: 405, headers: { Allow: "GET, HEAD" } });
     }
 
-    const url = new URL(request.url);
     const target = new URL("." + url.pathname, ORIGIN);
-    const isCard = url.pathname === "/" || url.pathname === "/index.html";
+    const slug = (url.pathname.match(SLUG_PATH) || [])[1];
+    const isCard = slug || url.pathname === "/" || url.pathname === "/index.html";
     const fallback = Response.redirect(target.href + url.search, 302);
 
     if (!isCard) return fallback;
+
+    let guest = {
+      ten: url.searchParams.get("ten"),
+      chucvu: url.searchParams.get("chucvu") || url.searchParams.get("chucvi") || url.searchParams.get("cv")
+    };
+    if (slug) {
+      // Không tìm thấy hoặc D1 lỗi: vẫn mở thiệp chung, không để khách gặp trang lỗi
+      guest = (env.DB && (await env.DB.prepare("SELECT ten, chucvu FROM links WHERE slug = ?1").bind(slug).first().catch(() => null))) || {};
+    }
+    const name = clean(guest.ten, 60);
+    const role = clean(guest.chucvu, 120);
+
+    const originUrl = new URL(ORIGIN);
+    if (name) originUrl.searchParams.set("ten", name);
+    if (role) originUrl.searchParams.set("chucvu", role);
+    const originCard = Response.redirect(originUrl.href, 302);
 
     let page;
     try {
       page = await fetch(ORIGIN, { cf: { cacheTtl: 60, cacheEverything: true } });
     } catch {
-      return fallback;
+      return originCard;
     }
-    if (!page.ok) return fallback;
-
-    const name = clean(url.searchParams.get("ten"), 60);
-    const role = clean(
-      url.searchParams.get("chucvu") || url.searchParams.get("chucvi") || url.searchParams.get("cv"),
-      120
-    );
+    if (!page.ok) return originCard;
 
     const rewriter = new HTMLRewriter()
       .on("img[src], script[src], audio[src], source[src]", toOrigin("src"))
@@ -57,9 +154,14 @@ export default {
       .on('meta[property="og:url"]', setContent(url.href));
 
     if (name) {
-      const title = "Kính gửi " + name;
-      const detail = (role ? role + " - " : "") + "Thư mời Tất niên, 17 giờ thứ Sáu 08/01/2027";
+      const { title, detail } = previewText(name, role);
       rewriter
+        .on("body", {
+          element(el) {
+            el.setAttribute("data-ten", name);
+            if (role) el.setAttribute("data-chucvu", role);
+          }
+        })
         .on("title", {
           element(el) {
             el.setInnerContent(title);
