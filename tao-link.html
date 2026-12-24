@@ -210,7 +210,7 @@
 
     .col-selectors {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
+      grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 10px;
     }
 
@@ -442,6 +442,12 @@
                 <option value="">— Không hiển thị —</option>
               </select>
             </div>
+            <div class="field">
+              <label for="gender-col-select">Cột giới tính (tuỳ chọn)</label>
+              <select id="gender-col-select">
+                <option value="">— Mời chung Anh/Chị —</option>
+              </select>
+            </div>
           </div>
         </div>
       </div>
@@ -464,13 +470,14 @@
             <tr>
               <th style="width: 56px;">STT</th>
               <th>Tên hiển thị trên thiệp</th>
+              <th style="width: 90px;">Xưng hô</th>
               <th>Đường dẫn thiệp mời cá nhân hóa</th>
               <th style="width: 190px;">Thao tác</th>
             </tr>
           </thead>
           <tbody id="guest-table-body">
             <tr>
-              <td colspan="4" class="empty-state">
+              <td colspan="5" class="empty-state">
                 Chưa có dữ liệu. Hãy tải lên file Excel danh sách khách mời hoặc bấm <strong>Tải file Excel mẫu (.xlsx)</strong> để xem cấu trúc gợi ý.
               </td>
             </tr>

@@ -4,7 +4,7 @@
  *
  * Hai loại link, cùng chạy song song:
  *   /nguyen-van-a              link ngắn: tên và chức vụ nằm trong D1 (biến DB, bảng cloudflare/bang-link.sql)
- *   /?ten=...&chucvu=...       link dài đã gửi từ trước, không lưu gì
+ *   /?ten=...&chucvu=...&xh=... link dài, không lưu gì (xh=anh hoặc chi, có thể thiếu)
  * tao-link.html tạo link ngắn qua POST /api/links, kèm mã ban tổ chức (secret LINK_KEY).
  */
 const ORIGIN = "https://dannynessile.github.io/cho-ray/";
@@ -22,14 +22,17 @@ const toOrigin = (attr) => ({
   }
 });
 
-// "Anh" hoặc "Chị" chỉ khi danh sách ghi rõ ở đầu tên (cột danh xưng), còn lại là "Anh/Chị": không đoán qua tên.
+// Xưng hô lấy từ cột giới tính trong Excel (xh), không có thì xem đầu tên ghi "Anh ..." hay "Chị ...",
+// còn lại là "Anh/Chị": không đoán qua tên.
 // Cần từ 3 chữ trở lên để khách tên "Anh Thư" không bị hiểu nhầm là "Anh".
-const address = (name) => (name.match(/^(Anh|Chị) \S+ \S/i) ? (/^anh/i.test(name) ? "Anh" : "Chị") : "Anh/Chị");
+const XUNG_HO = { anh: "Anh", chi: "Chị" };
+const cleanXh = (value) => (Object.hasOwn(XUNG_HO, value) ? value : "");
+const address = (name, xh) => XUNG_HO[xh] || (name.match(/^(Anh|Chị) \S+ \S/i) ? (/^anh/i.test(name) ? "Anh" : "Chị") : "Anh/Chị");
 
 // Câu chữ trên khung xem trước Zalo: sửa ở đây rồi triển khai lại Worker
-const previewText = (name, role) => ({
+const previewText = (name, role, xh) => ({
   title: "Kính gửi " + name + (role ? ", " + role : ""),
-  detail: "Phòng Thiết bị y tế trân trọng kính mời " + address(name) + " tham dự buổi Họp mặt Tất niên ngày 08/01/2027."
+  detail: "Phòng Thiết bị y tế trân trọng kính mời " + address(name, xh) + " tham dự buổi Họp mặt Tất niên ngày 08/01/2027."
 });
 
 const SLUG_PATH = /^\/([a-z0-9-]{1,80})$/;
@@ -58,7 +61,7 @@ async function sameKey(given, expected) {
 }
 
 // Cùng tên và chức vụ thì trả lại link cũ; trùng tên nhưng khác chức vụ thì thêm -2, -3...
-// Link đã tạo không bao giờ bị đổi nội dung.
+// Link đã tạo không bị đổi nội dung, chỉ được điền thêm xưng hô nếu trước đó còn trống.
 async function createLinks(request, env) {
   if (request.method === "OPTIONS") return json(200, {});
   if (request.method !== "POST") return json(405, { error: "Method Not Allowed" });
@@ -71,33 +74,46 @@ async function createLinks(request, env) {
   const guests = body && Array.isArray(body.guests) ? body.guests : [];
   if (!guests.length || guests.length > MAX_GUESTS) return json(400, { error: `Cần từ 1 đến ${MAX_GUESTS} khách.` });
 
-  const { results } = await env.DB.prepare("SELECT slug, ten, chucvu FROM links").all();
+  const { results } = await env.DB.prepare("SELECT slug, ten, chucvu, xungho FROM links").all();
   const taken = new Map(results.map((r) => [r.slug, r]));
   const added = [];
+  const filled = [];
   const slugs = [];
   for (const guest of guests) {
     const ten = clean(String((guest && guest.ten) || ""), 60);
     const chucvu = clean(String((guest && guest.chucvu) || ""), 120);
+    const xungho = cleanXh(guest && guest.xungho);
     if (!ten) return json(400, { error: "Có khách thiếu tên." });
     const base = toSlug(ten);
     let slug = base;
     for (let n = 2; taken.has(slug); n++) {
       const row = taken.get(slug);
-      if (row.ten === ten && row.chucvu === chucvu) break;
+      if (row.ten === ten && row.chucvu === chucvu && (!row.xungho || !xungho || row.xungho === xungho)) break;
       slug = `${base}-${n}`;
     }
     if (!taken.has(slug)) {
-      taken.set(slug, { ten, chucvu });
-      added.push([slug, ten, chucvu]);
+      const row = { ten, chucvu, xungho };
+      taken.set(slug, row);
+      added.push([slug, row]);
+    } else if (xungho && !taken.get(slug).xungho) {
+      taken.get(slug).xungho = xungho;
+      filled.push([slug, xungho]);
     }
     slugs.push(slug);
   }
 
-  if (added.length) {
+  if (added.length || filled.length) {
     try {
-      await env.DB.prepare(
-        "INSERT INTO links (slug, ten, chucvu) SELECT value->>0, value->>1, value->>2 FROM json_each(?1)"
-      ).bind(JSON.stringify(added)).run();
+      await env.DB.batch([
+        env.DB.prepare(
+          "INSERT INTO links (slug, ten, chucvu, xungho) " +
+          "SELECT value->>0, value->>'$[1].ten', value->>'$[1].chucvu', value->>'$[1].xungho' FROM json_each(?1)"
+        ).bind(JSON.stringify(added)),
+        env.DB.prepare(
+          "UPDATE links SET xungho = (SELECT value->>1 FROM json_each(?1) WHERE value->>0 = links.slug) " +
+          "WHERE slug IN (SELECT value->>0 FROM json_each(?1))"
+        ).bind(JSON.stringify(filled))
+      ]);
     } catch {
       return json(409, { error: "Có người khác vừa tạo link cùng lúc, vui lòng bấm lại." });
     }
@@ -129,14 +145,16 @@ export default {
 
     let guest = {
       ten: url.searchParams.get("ten"),
-      chucvu: url.searchParams.get("chucvu") || url.searchParams.get("chucvi") || url.searchParams.get("cv")
+      chucvu: url.searchParams.get("chucvu") || url.searchParams.get("chucvi") || url.searchParams.get("cv"),
+      xungho: url.searchParams.get("xh")
     };
     if (slug) {
       // Không tìm thấy hoặc D1 lỗi: vẫn mở thiệp chung, không để khách gặp trang lỗi
-      guest = (env.DB && (await env.DB.prepare("SELECT ten, chucvu FROM links WHERE slug = ?1").bind(slug).first().catch(() => null))) || {};
+      guest = (env.DB && (await env.DB.prepare("SELECT ten, chucvu, xungho FROM links WHERE slug = ?1").bind(slug).first().catch(() => null))) || {};
     }
     const name = clean(guest.ten, 60);
     const role = clean(guest.chucvu, 120);
+    const xh = cleanXh(guest.xungho);
 
     const originUrl = new URL(ORIGIN);
     if (name) originUrl.searchParams.set("ten", name);
@@ -157,7 +175,7 @@ export default {
       .on('meta[property="og:url"]', setContent(url.href));
 
     if (name) {
-      const { title, detail } = previewText(name, role);
+      const { title, detail } = previewText(name, role, xh);
       rewriter
         .on("body", {
           element(el) {

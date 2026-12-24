@@ -11,6 +11,7 @@
   const prefixColSelect = document.getElementById("prefix-col-select");
   const nameColSelect = document.getElementById("name-col-select");
   const roleColSelect = document.getElementById("role-col-select");
+  const genderColSelect = document.getElementById("gender-col-select");
   const downloadTemplateBtn = document.getElementById("download-template-btn");
   const keyInput = document.getElementById("key-input");
   const shortenBtn = document.getElementById("shorten-btn");
@@ -77,13 +78,26 @@
     return ok;
   }
 
-  function buildGuestUrl(displayName, displayRole) {
+  // Giới tính trong Excel -> xưng hô trong câu mời trên khung Zalo. Ô trống hoặc lạ thì xem danh xưng
+  // ở đầu tên, không có nữa thì mời chung "Anh/Chị" (cùng quy tắc với address() trong cloudflare/khung-ten.js).
+  const XUNG_HO = { anh: "Anh", chi: "Chị", "": "Anh/Chị" };
+
+  function getXungHo(rawGender, displayName) {
+    const value = rawGender.normalize("NFC").toLowerCase().replace(/[.\s]+/g, " ").trim();
+    if (/^(nam|anh|ông|m|male)$/.test(value)) return "anh";
+    if (/^(nữ|nu|chị|bà|cô|f|female)$/.test(value)) return "chi";
+    const prefix = displayName.normalize("NFC").toLowerCase().match(/^(anh|chị) \S+ \S/);
+    return prefix ? (prefix[1] === "anh" ? "anh" : "chi") : "";
+  }
+
+  function buildGuestUrl(displayName, displayRole, xungho) {
     const rawBase = (baseUrlInput.value || getDefaultBaseUrl()).trim();
     const cleanBase = rawBase.split("?")[0].split("#")[0];
     let url = `${cleanBase}?ten=${encodeURIComponent(displayName)}`;
     if (displayRole) {
       url += `&chucvu=${encodeURIComponent(displayRole)}`;
     }
+    if (xungho) url += `&xh=${xungho}`;
     return url;
   }
 
@@ -108,7 +122,7 @@
       const res = await fetch(new URL("/api/links", base), {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
-        body: JSON.stringify({ guests: batch.map((g) => ({ ten: g.displayName, chucvu: g.displayRole })) })
+        body: JSON.stringify({ guests: batch.map((g) => ({ ten: g.displayName, chucvu: g.displayRole, xungho: g.xungho })) })
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok || !Array.isArray(data.slugs) || data.slugs.length !== batch.length) {
@@ -186,6 +200,9 @@
       (c, idx) => idx !== nameIdx && idx !== prefixIdx && /(chức\s*vị|chức\s*vụ|chức\s*danh|vị\s*trí|đơn\s*vị|role|position)/.test(c)
     );
 
+    const genderIdx = lower.findIndex((c) => /(giới\s*tính|phái|gender|sex|anh\s*\/\s*chị)/.test(c));
+
+    genderColSelect.innerHTML = '<option value="">— Mời chung Anh/Chị —</option>';
     prefixColSelect.innerHTML = '<option value="">— Không ghép —</option>';
     nameColSelect.innerHTML = "";
     if (roleColSelect) {
@@ -193,6 +210,8 @@
     }
 
     cols.forEach((col) => {
+      genderColSelect.appendChild(new Option(col, col));
+
       const optP = document.createElement("option");
       optP.value = col;
       optP.textContent = col;
@@ -216,6 +235,7 @@
     if (roleColSelect) {
       roleColSelect.value = roleIdx >= 0 ? cols[roleIdx] : "";
     }
+    genderColSelect.value = genderIdx >= 0 ? cols[genderIdx] : "";
     colSelectors.hidden = false;
   }
 
@@ -223,6 +243,7 @@
     const nameCol = nameColSelect.value;
     const prefixCol = prefixColSelect.value;
     const roleCol = roleColSelect ? roleColSelect.value : "";
+    const genderCol = genderColSelect.value;
 
     generatedGuests = [];
     rawRows.forEach((row) => {
@@ -232,8 +253,9 @@
       const rawRole = roleCol ? String(row[roleCol] ?? "").trim() : "";
       const displayName = (rawPrefix ? `${rawPrefix} ${rawName}` : rawName).replace(/\s+/g, " ").slice(0, 60);
       const displayRole = rawRole.replace(/\s+/g, " ").slice(0, 120);
-      const url = buildGuestUrl(displayName, displayRole);
-      generatedGuests.push({ row, displayName, displayRole, url });
+      const xungho = getXungHo(genderCol ? String(row[genderCol] ?? "") : "", displayName);
+      const url = buildGuestUrl(displayName, displayRole, xungho);
+      generatedGuests.push({ row, displayName, displayRole, xungho, url });
     });
 
     renderTable();
@@ -248,7 +270,7 @@
     tableBody.innerHTML = "";
     if (!generatedGuests.length) {
       const tr = document.createElement("tr");
-      tr.innerHTML = '<td colspan="4" class="empty-state">Không tìm thấy tên khách mời nào trong cột đã chọn.</td>';
+      tr.innerHTML = '<td colspan="5" class="empty-state">Không tìm thấy tên khách mời nào trong cột đã chọn.</td>';
       tableBody.appendChild(tr);
       return;
     }
@@ -271,6 +293,9 @@
         tdName.appendChild(br);
         tdName.appendChild(sub);
       }
+
+      const tdXungHo = document.createElement("td");
+      tdXungHo.textContent = XUNG_HO[item.xungho];
 
       const tdUrl = document.createElement("td");
       tdUrl.className = "url-cell";
@@ -311,6 +336,7 @@
 
       tr.appendChild(tdIdx);
       tr.appendChild(tdName);
+      tr.appendChild(tdXungHo);
       tr.appendChild(tdUrl);
       tr.appendChild(tdActions);
       tableBody.appendChild(tr);
@@ -397,18 +423,19 @@
   nameColSelect.addEventListener("change", rebuildTable);
   prefixColSelect.addEventListener("change", rebuildTable);
   roleColSelect?.addEventListener("change", rebuildTable);
+  genderColSelect.addEventListener("change", rebuildTable);
 
   // Download sample Excel template
   downloadTemplateBtn.addEventListener("click", () => {
     const sampleRows = [
-      { "Danh xưng": "BSCK2.", "Họ và tên": "Phạm Thanh Việt", "Chức vị": "Giám đốc Bệnh viện" },
-      { "Danh xưng": "ThS. KS.", "Họ và tên": "Trần Thị B", "Chức vị": "Phòng Thiết Bị Y Tế" },
-      { "Danh xưng": "Anh", "Họ và tên": "Lê Minh C", "Chức vị": "Đối tác Thiết bị Y tế" }
+      { "Danh xưng": "BSCK2.", "Họ và tên": "Phạm Thanh Việt", "Giới tính": "Nam", "Chức vị": "Giám đốc Bệnh viện" },
+      { "Danh xưng": "ThS. KS.", "Họ và tên": "Trần Thị B", "Giới tính": "Nữ", "Chức vị": "Phòng Thiết Bị Y Tế" },
+      { "Danh xưng": "Anh", "Họ và tên": "Lê Minh C", "Giới tính": "Nam", "Chức vị": "Đối tác Thiết bị Y tế" }
     ];
 
     if (typeof window.XLSX !== "undefined") {
       const ws = window.XLSX.utils.json_to_sheet(sampleRows);
-      ws["!cols"] = [{ wch: 14 }, { wch: 24 }, { wch: 26 }];
+      ws["!cols"] = [{ wch: 14 }, { wch: 24 }, { wch: 10 }, { wch: 26 }];
       const wb = window.XLSX.utils.book_new();
       window.XLSX.utils.book_append_sheet(wb, ws, "DanhSachKhachMoi");
       window.XLSX.writeFile(wb, "Mau-Danh-Sach-Khach-Moi-Tat-Nien-2026.xlsx");
@@ -417,7 +444,7 @@
     }
 
     // CSV fallback if offline
-    const csv = "Danh xưng,Họ và tên,Đơn vị\nTS. BS.,Nguyễn Văn A,Ban Giám đốc\nThS. KS.,Trần Thị B,Phòng Thiết Bị Y Tế\n";
+    const csv = "Danh xưng,Họ và tên,Giới tính,Đơn vị\nTS. BS.,Nguyễn Văn A,Nam,Ban Giám đốc\nThS. KS.,Trần Thị B,Nữ,Phòng Thiết Bị Y Tế\n";
     const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
@@ -441,13 +468,15 @@
       STT: i + 1,
       ...g.row,
       "Tên hiển thị trên thiệp": g.displayName,
+      "Xưng hô": XUNG_HO[g.xungho],
       "Link thiệp mời": g.url,
       "Tin nhắn gửi khách": buildGuestMessage(g)
     }));
 
     if (typeof window.XLSX !== "undefined") {
       const ws = window.XLSX.utils.json_to_sheet(outRows);
-      ws["!cols"] = [{ wch: 6 }, { wch: 16 }, { wch: 26 }, { wch: 26 }, { wch: 28 }, { wch: 62 }, { wch: 62 }];
+      const wide = { "Tên hiển thị trên thiệp": 28, "Link thiệp mời": 62, "Tin nhắn gửi khách": 62, STT: 6 };
+      ws["!cols"] = Object.keys(outRows[0]).map((key) => ({ wch: wide[key] || 18 }));
       const wb = window.XLSX.utils.book_new();
       window.XLSX.utils.book_append_sheet(wb, ws, "LinkThiepMoi");
       window.XLSX.writeFile(wb, "Danh-Sach-Link-Thiep-Moi-Tat-Nien-2026.xlsx");
