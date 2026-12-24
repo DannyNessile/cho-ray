@@ -23,16 +23,11 @@
   let generatedGuests = [];
   let toastTimer = null;
 
-  // Default base URL points to index.html in the same folder.
-  // Mở công cụ trên máy (localhost / file://) thì vẫn tạo link của trang đã đăng, để khách mở được.
-  const PUBLIC_URL = "https://dannynessile.github.io/cho-ray/";
+  // Link gửi khách đi qua Cloudflare Worker (cloudflare/khung-ten.js) để khung xem trước trên Zalo hiện tên người nhận
+  const GUEST_URL = "https://cho-ray.dannynessile.workers.dev/";
 
   function getDefaultBaseUrl() {
-    if (!/^https?:$/.test(window.location.protocol) || /^(localhost|127\.0\.0\.1|\[::1\])$/.test(window.location.hostname)) {
-      return PUBLIC_URL;
-    }
-    const url = new URL("index.html", window.location.href);
-    return url.href;
+    return GUEST_URL;
   }
 
   baseUrlInput.value = getDefaultBaseUrl();
