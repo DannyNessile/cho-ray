@@ -11,10 +11,10 @@ const CONFIG = {
     "Câu lạc bộ Cán bộ viên chức, Bệnh viện Chợ Rẫy, 201B Nguyễn Chí Thanh, TP.HCM",
   // 17:00 on 08/01/2027 in Asia/Ho_Chi_Minh (+07:00)
   eventStartISO: "2027-01-08T17:00:00+07:00",
-  eventEndISO: "2027-01-08T21:00:00+07:00",
-  // Giờ UTC cho Google Calendar; đổi giờ tiệc thì sửa cả assets/tat-nien-2027.ics (17:00 +07:00 => 10:00Z, 21:00 +07:00 => 14:00Z)
+  eventEndISO: "2027-01-08T22:00:00+07:00",
+  // Giờ UTC cho Google Calendar; đổi giờ tiệc thì sửa cả assets/tat-nien-2027.ics (17:00 +07:00 => 10:00Z, 22:00 +07:00 => 15:00Z)
   icsStartUTC: "20270108T100000Z",
-  icsEndUTC: "20270108T140000Z",
+  icsEndUTC: "20270108T150000Z",
   defaultGuestName: "Quý Thầy/Cô, Anh/Chị",
   // Replace with your Google Form / Zalo group / RSVP endpoint when ready
   rsvpUrl:
