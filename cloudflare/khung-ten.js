@@ -29,9 +29,10 @@ const XUNG_HO = { anh: "Anh", chi: "Chị" };
 const cleanXh = (value) => (Object.hasOwn(XUNG_HO, value) ? value : "");
 const address = (name, xh) => XUNG_HO[xh] || (name.match(/^(Anh|Chị) \S+ \S/i) ? (/^anh/i.test(name) ? "Anh" : "Chị") : "Anh/Chị");
 
-// Câu chữ trên khung xem trước Zalo: sửa ở đây rồi triển khai lại Worker
-const previewText = (name, role, xh) => ({
-  title: "Kính gửi " + name + (role ? ", " + role : ""),
+// Câu chữ trên khung xem trước Zalo: sửa ở đây rồi triển khai lại Worker.
+// Zalo chỉ hiện tiêu đề một hàng (khoảng 50 ký tự) nên không kèm chức vụ, chức vụ đã có trong thiệp.
+const previewText = (name, xh) => ({
+  title: "Kính gửi " + name,
   detail: "Phòng Thiết bị y tế trân trọng kính mời " + address(name, xh) + " tham dự buổi Họp mặt Tất niên ngày 08/01/2027."
 });
 
@@ -175,7 +176,7 @@ export default {
       .on('meta[property="og:url"]', setContent(url.href));
 
     if (name) {
-      const { title, detail } = previewText(name, role, xh);
+      const { title, detail } = previewText(name, xh);
       rewriter
         .on("body", {
           element(el) {
