@@ -42,7 +42,10 @@ body {
 body::before {
   content: "";
   position: fixed;
-  inset: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
   background-image: url("../assets/img/waves.svg");
   background-size: 84px auto;
   background-repeat: repeat;
@@ -59,24 +62,15 @@ body {
 
 .ambient-canvas {
   position: fixed;
-  inset: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
   width: 100%;
   height: 100%;
   pointer-events: none;
   z-index: 1;
 }
-
-.corner-branch {
-  position: fixed;
-  width: clamp(240px, 32vw, 460px);
-  opacity: 0.9;
-  pointer-events: none;
-  z-index: 2;
-  filter: brightness(1.2) saturate(1.24) drop-shadow(0 8px 24px rgba(242, 215, 136, 0.28));
-}
-
-.corner-branch--tl { top: -10px; left: -12px; }
-.corner-branch--br { bottom: -12px; right: -10px; transform: rotate(180deg); }
 
 /* Header */
 .wall-header {
@@ -300,10 +294,6 @@ body {
     display: none;
   }
 
-  .corner-branch {
-    width: 200px;
-    opacity: 0.78;
-  }
 }
 
 /* Large 2K / 4K LED Auditorium Screens (>= 1800px) */

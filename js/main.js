@@ -285,7 +285,7 @@ const CONFIG = {
       letterPreviewBtn.tabIndex = -1;
     }
     window.scrollTo({ top: 0, behavior: "instant" });
-    sealBtn?.focus({ preventScroll: true });
+    if (sealBtn) sealBtn.focus({ preventScroll: true });
     announce("Đã quay lại phong bì thư mời");
   }
 
@@ -518,6 +518,31 @@ const CONFIG = {
     });
   }
 
+  // Gọi API lời chúc, trả về JSON; quá thời gian, mất mạng hoặc phản hồi lạ thì trả về null
+  function callWishesApi(options, timeoutMs) {
+    const request = fetch(CONFIG.wishesApiUrl, options)
+      .then((res) => (res.ok ? res.json() : null))
+      .catch(() => null);
+    const timeout = new Promise((resolve) => setTimeout(() => resolve(null), timeoutMs));
+    return Promise.race([request, timeout]);
+  }
+
+  // Chỉ coi là đã lưu khi Google Sheets trả về ok: true
+  async function postWish(entry) {
+    // text/plain;charset=utf-8 tránh CORS preflight với Google Apps Script
+    const data = await callWishesApi({
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({ id: entry.id, author: entry.author, text: entry.text })
+    }, 20000);
+    return Boolean(data && data.ok === true);
+  }
+
+  async function isWishSaved(id) {
+    const data = await callWishesApi({ cache: "no-store" }, 10000);
+    return Boolean(data && Array.isArray(data.wishes) && data.wishes.some((w) => String(w.id) === id));
+  }
+
   function setupWishes() {
     wishChips.forEach((chip) => {
       chip.addEventListener("click", () => {
@@ -529,23 +554,60 @@ const CONFIG = {
     });
 
     if (wishForm) {
+      const submitBtn = wishForm.querySelector('button[type="submit"]');
+      const statusEl = document.getElementById("wish-status");
+      const submitLabel = submitBtn.textContent;
+      let sending = false;
+      let unsent = null; // lời chúc gửi lỗi, giữ nguyên id để gửi lại không bị trùng dòng
+
+      const setSending = (on) => {
+        sending = on;
+        submitBtn.disabled = on;
+        wishAuthor.readOnly = on;
+        wishText.readOnly = on;
+      };
+
       wishForm.addEventListener("submit", async (e) => {
         e.preventDefault();
+        if (sending) return;
         const author = wishAuthor.value.trim().slice(0, 60);
         const text = wishText.value.trim().slice(0, 240);
         if (!author || !text) return;
 
-        const entry = {
+        const isRetry = Boolean(unsent && unsent.author === author && unsent.text === text);
+        const entry = isRetry ? unsent : {
           id: `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
           author,
           text,
           at: Date.now()
         };
 
+        setSending(true);
+        submitBtn.textContent = "Đang gửi...";
+        if (statusEl) statusEl.hidden = true;
+
+        // Lần gửi trước có thể đã vào Sheet dù mạng rớt trước khi nhận phản hồi
+        let saved = isRetry && (await isWishSaved(entry.id));
+        if (!saved) saved = (await postWish(entry)) || (await isWishSaved(entry.id));
+
+        setSending(false);
+
+        if (!saved) {
+          unsent = entry;
+          submitBtn.textContent = "Gửi lại";
+          if (statusEl) {
+            statusEl.textContent = "Chưa gửi được lời chúc. Nội dung vẫn còn ở trên, vui lòng kiểm tra mạng rồi bấm “Gửi lại”.";
+            statusEl.hidden = false;
+          }
+          return;
+        }
+
+        unsent = null;
+        submitBtn.textContent = submitLabel;
+        wishText.value = "";
         const current = loadWishes();
         current.unshift(entry);
         saveWishes(current);
-        wishText.value = "";
         showToast("Đã gửi lời chúc Xuân Đinh Mùi lên tường chúc!");
 
         // Broadcast immediately to any open loi-chuc.html tab
@@ -556,20 +618,6 @@ const CONFIG = {
             bc.close();
           } catch {
             // Ignore channel errors
-          }
-        }
-
-        // Persist to Google Sheets Web App (if configured in js/config.js) or local /api/wishes
-        // Uses text/plain;charset=utf-8 to avoid CORS preflight with Google Apps Script
-        if (CONFIG.wishesApiUrl) {
-          try {
-            await fetch(CONFIG.wishesApiUrl, {
-              method: "POST",
-              headers: { "Content-Type": "text/plain;charset=utf-8" },
-              body: JSON.stringify({ id: entry.id, author, text })
-            });
-          } catch {
-            // Static-only mode: localStorage already saved the wish
           }
         }
       });
@@ -639,6 +687,29 @@ const CONFIG = {
   }
 
   /* =========================================================================
+     9. Tia vàng bắn ra từ "Mừng Xuân Đinh Mùi 2027", chạy theo vệt sáng quét (CSS .festive)
+     ========================================================================= */
+  function initFestiveSparks() {
+    if (prefersReducedMotion) return;
+    document.querySelectorAll(".festive").forEach((title) => {
+      const COUNT = 22;
+      for (let i = 0; i < COUNT; i++) {
+        const pos = (i + Math.random()) / COUNT;
+        const angle = -Math.PI * (0.12 + Math.random() * 0.76); // hướng lên, xoè hai bên
+        const dist = 34 + Math.random() * 46;
+        const spark = document.createElement("span");
+        spark.className = "festive__spark";
+        spark.setAttribute("aria-hidden", "true");
+        spark.style.left = `${(pos * 100).toFixed(1)}%`;
+        spark.style.setProperty("--dx", `${(Math.cos(angle) * dist).toFixed(0)}px`);
+        spark.style.setProperty("--dy", `${((i % 3 ? 1 : -0.8) * Math.sin(angle) * dist).toFixed(0)}px`);
+        spark.style.animationDelay = `${(0.5 + pos * 1.3).toFixed(2)}s`;
+        title.appendChild(spark);
+      }
+    });
+  }
+
+  /* =========================================================================
      Init
      ========================================================================= */
   applyGuestContext(getUrlContext());
@@ -647,11 +718,12 @@ const CONFIG = {
   setupShareAndLinkBuilder();
   setupWishes();
   initPetalsCanvas();
+  initFestiveSparks();
 
-  sealBtn?.addEventListener("click", openEnvelopeToPeek);
-  letterPreviewBtn?.addEventListener("click", revealFullInvitation);
-  closeBtn?.addEventListener("click", closeInvitation);
-  navCloseBtn?.addEventListener("click", closeInvitation);
+  if (sealBtn) sealBtn.addEventListener("click", openEnvelopeToPeek);
+  if (letterPreviewBtn) letterPreviewBtn.addEventListener("click", revealFullInvitation);
+  if (closeBtn) closeBtn.addEventListener("click", closeInvitation);
+  if (navCloseBtn) navCloseBtn.addEventListener("click", closeInvitation);
   musicButtons.forEach((btn) => btn.addEventListener("click", toggleMusic));
 
   // Auto-open the closed envelope after 5s on initial load if the guest hasn't tapped "Mở" yet

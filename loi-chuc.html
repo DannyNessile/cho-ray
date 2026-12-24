@@ -10,21 +10,29 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Cormorant+Garamond:ital,wght@0,600;0,700;1,500;1,600&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="css/loi-chuc.css" />
+  <link rel="stylesheet" href="css/tet-decor.css" />
 </head>
-<body>
+<body class="tet-wall">
   <!-- Ambient gold petals canvas -->
   <canvas id="wall-petals" class="ambient-canvas" aria-hidden="true"></canvas>
 
-  <!-- Corner apricot blossom ornaments -->
-  <img src="assets/img/branch.svg" alt="" class="corner-branch corner-branch--tl" aria-hidden="true" />
-  <img src="assets/img/branch.svg" alt="" class="corner-branch corner-branch--br" aria-hidden="true" />
+  <!-- Họa tiết Tết ở hai góc: cành đào, lồng đèn, chữ Tết / bánh chưng, mai, lì xì -->
+  <div class="tet-corner tet-corner--tl" aria-hidden="true">
+    <img src="assets/img/tet/cau-tet.webp" alt="" class="tet-hang tet-hang--sign" width="279" height="546" />
+    <img src="assets/img/tet/long-den.webp" alt="" class="tet-hang tet-hang--lantern" width="225" height="436" />
+    <img src="assets/img/tet/canh-dao.webp" alt="" class="tet-corner__branch" width="989" height="374" />
+  </div>
+  <div class="tet-corner tet-corner--br" aria-hidden="true">
+    <img src="assets/img/tet/canh-mai.webp" alt="" class="tet-corner__mai" width="318" height="209" />
+    <img src="assets/img/tet/banh-chung.webp" alt="" class="tet-corner__cake" width="768" height="418" />
+  </div>
 
   <!-- Top Ceremonial Banner -->
   <header class="wall-header">
     <div class="wall-brand">
       <img src="assets/img/cr.webp" alt="Biểu trưng Bệnh viện Chợ Rẫy" width="52" height="52" />
       <div class="wall-brand__text">
-        <span class="wall-brand__unit">Bệnh viện Chợ Rẫy · Phòng Thiết Bị Y Tế</span>
+        <span class="wall-brand__unit">Bệnh viện Chợ Rẫy - Phòng Thiết Bị Y Tế</span>
         <h1 class="wall-brand__title">Lời Chúc Xuân Đinh Mùi 2027</h1>
       </div>
     </div>

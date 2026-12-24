@@ -1,0 +1,194 @@
+/* ==========================================================================
+   Họa tiết Tết (tách từ hình, xem assets/img/tet/). Dùng chung cho thiệp và
+   trang lời chúc. Chỉ để trang trí: không nhận chuột, luôn nằm sau chữ.
+   Đổi cỡ: sửa --tet-tl (góc trái trên) và --tet-br (góc phải dưới).
+   ========================================================================== */
+:root {
+  --tet-tl: clamp(200px, 30vw, 560px);
+  --tet-br: clamp(170px, 21vw, 330px);
+  --tet-top: 0px;
+}
+
+.tet-corner,
+.tet-card,
+.tet-closing {
+  pointer-events: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.tet-corner {
+  position: fixed;
+  z-index: 2;
+  transition: opacity 0.4s ease;
+}
+
+.tet-corner img {
+  display: block;
+  height: auto;
+}
+
+/* Góc trái trên: vị trí lồng đèn và chữ Tết giữ đúng như hình gốc */
+.tet-corner--tl {
+  top: var(--tet-top);
+  left: 0;
+  width: var(--tet-tl);
+}
+
+.tet-corner__branch {
+  position: relative;
+  width: 100%;
+}
+
+.tet-hang {
+  transform-origin: 50% 0;
+  animation: tetSwing 5.5s ease-in-out infinite alternate;
+}
+
+.tet-corner .tet-hang {
+  position: absolute;
+}
+
+.tet-hang--sign {
+  top: 76.8%;
+  left: 4.6%;
+  width: 28.2%;
+}
+
+.tet-hang--lantern {
+  top: 62.6%;
+  left: 25.7%;
+  width: 22.7%;
+  animation-duration: 4.4s;
+  animation-delay: -2s;
+}
+
+@keyframes tetSwing {
+  from { transform: rotate(-2.2deg); }
+  to { transform: rotate(2.2deg); }
+}
+
+/* Trang lời chúc: treo cành đào dưới thanh tiêu đề */
+.tet-wall {
+  --tet-top: 86px;
+}
+
+/* Góc phải dưới: lật ngang để hoa mai tựa vào mép phải */
+.tet-corner--br {
+  right: 0;
+  bottom: 6px;
+  width: var(--tet-br);
+  transform: scaleX(-1);
+}
+
+.tet-corner__cake {
+  position: relative;
+  width: 100%;
+}
+
+.tet-corner__mai {
+  position: absolute;
+  left: -5%;
+  bottom: 74%;
+  width: 62%;
+}
+
+/* Hoa cài góc khung giờ và địa điểm */
+.tet-card {
+  position: absolute;
+  z-index: 4;
+  height: auto;
+}
+
+.tet-card--tr {
+  top: -26px;
+  right: -22px;
+  width: 48px;
+}
+
+.tet-card--tr2 {
+  top: 12px;
+  right: -22px;
+  width: 28px;
+  transform: rotate(24deg);
+}
+
+.tet-card--bl {
+  bottom: -18px;
+  left: -16px;
+  width: 44px;
+  transform: rotate(-18deg);
+}
+
+/* Phần lời kết và gửi lời chúc (nền ngà) */
+.band--closing {
+  position: relative;
+  overflow: hidden;
+}
+
+.band--closing > .band__inner {
+  position: relative;
+  z-index: 1;
+}
+
+.tet-closing img {
+  position: absolute;
+  height: auto;
+}
+
+.tet-closing__branch {
+  top: 0;
+  left: 0;
+  width: clamp(150px, 27vw, 420px);
+}
+
+.tet-closing__lantern {
+  top: 0;
+  right: 5%;
+  width: clamp(38px, 7vw, 104px);
+}
+
+.tet-closing__mai {
+  left: 0;
+  bottom: 4%;
+  width: clamp(90px, 17vw, 260px);
+}
+
+.tet-closing__lixi {
+  right: 3%;
+  bottom: 5%;
+  width: clamp(70px, 12vw, 180px);
+}
+
+.tet-closing__petal { width: 34px; }
+.tet-closing__petal--1 { top: 34%; left: 9%; }
+.tet-closing__petal--2 { top: 52%; right: 8%; }
+.tet-closing__petal--3 { top: 62%; left: 14%; width: 26px; }
+
+/* Màn hẹp hoặc thấp: phong bì chỉ giữ cành đào, chữ Tết treo ở trang trong */
+@media (max-width: 767px), (max-height: 480px) {
+  .tet-corner .tet-hang--lantern,
+  body[data-state]:not([data-state="open"]) .tet-corner .tet-hang--sign {
+    display: none;
+  }
+
+  .tet-hang--sign {
+    left: 2%;
+    width: 24%;
+  }
+
+  .tet-wall {
+    --tet-top: 108px;
+  }
+}
+
+@media (max-height: 480px) {
+  :root {
+    --tet-tl: 200px;
+    --tet-br: 150px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tet-hang { animation: none; }
+}

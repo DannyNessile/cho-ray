@@ -29,6 +29,12 @@ function getOrCreateSheet_() {
   return sheet;
 }
 
+// Dấu ' ở đầu buộc Google Sheets lưu nguyên văn dạng chữ: khách gõ "=..." không thành công thức,
+// và thời gian không bị tự đổi sang kiểu ngày. getValues() trả về chuỗi không kèm dấu ' này.
+function asText_(value) {
+  return "'" + value;
+}
+
 function jsonOutput_(payload) {
   return ContentService
     .createTextOutput(JSON.stringify(payload))
@@ -73,7 +79,7 @@ function doPost(e) {
     const raw = (e && e.postData && e.postData.contents) ? e.postData.contents : "{}";
     const data = JSON.parse(raw);
 
-    const author = String(data.author || "").trim().slice(0, 50);
+    const author = String(data.author || "").trim().slice(0, 60);
     const text = String(data.text || "").trim().slice(0, 240);
     if (!author || !text) {
       return jsonOutput_({ ok: false, error: "Thiếu tên hoặc lời chúc." });
@@ -87,7 +93,7 @@ function doPost(e) {
     const lock = LockService.getScriptLock();
     lock.waitLock(5000);
     try {
-      sheet.appendRow([id, nowFormatted, author, text]);
+      sheet.appendRow([id, nowFormatted, author, text].map(asText_));
     } finally {
       lock.releaseLock();
     }
