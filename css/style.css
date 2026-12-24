@@ -652,6 +652,12 @@ body[data-state="opening"] .envelope-stage {
   text-wrap: balance;
 }
 
+/* Chức danh và họ tên là hai cụm liền: hết chỗ thì cả cụm họ tên xuống hàng dưới */
+.guest-part {
+  display: inline-block;
+  max-width: 100%;
+}
+
 /* Chức vụ: gần bằng cỡ tên, chỉ nét chữ mảnh hơn */
 .envelope__recipient-role {
   font-family: var(--font-title);

@@ -139,10 +139,32 @@ const CONFIG = {
     }
   }
 
+  // Tách chức danh ở đầu ("TS. BSCKII.") khỏi họ tên: không vừa một hàng thì họ tên xuống hàng dưới,
+  // không bị cắt giữa chừng (xem .guest-part trong css/style.css)
+  const TITLE_WORD = /\.|^(GS|PGS|TSKH|TS|Th[sS]|BS|BSNT|(BS|DS)?CK(I{1,2}|[12])|DS|KS|CN|CNĐD|ĐD|KTV|TTND|TTƯT|NGND|NGƯT)$/;
+
+  function splitTitle(display) {
+    const words = display.normalize("NFC").split(" ");
+    let n = 0;
+    while (n < words.length - 1 && TITLE_WORD.test(words[n])) n++;
+    // Từ 3 chữ trở lên để khách tên "Anh Thư" không bị tách
+    if (!n && words.length > 2 && /^(Anh|Chị|Ông|Bà|Thầy|Cô)$/.test(words[0])) n = 1;
+    return [words.slice(0, n).join(" "), words.slice(n).join(" ")];
+  }
+
+  function namePart(text) {
+    const span = document.createElement("span");
+    span.className = "guest-part";
+    span.textContent = text;
+    return span;
+  }
+
   function applyGuestContext({ guestName, guestRole, isOrganizer }) {
     const display = guestName || CONFIG.defaultGuestName;
+    const [title, name] = splitTitle(display);
     guestNameNodes.forEach((node) => {
-      node.textContent = display;
+      node.textContent = title ? "" : display;
+      if (title) node.append(namePart(title), " ", namePart(name));
     });
     guestRoleNodes.forEach((node) => {
       if (guestRole) {
