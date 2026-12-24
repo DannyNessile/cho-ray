@@ -5,6 +5,11 @@
    ========================================================================== */
 
 :root {
+  /* Nền: đỏ son tươi, tông ấm (đổi 3 màu này để chỉnh nền) */
+  --bg-1: #932725;
+  --bg-2: #B8302E;
+  --bg-3: #7A201F;
+
   --navy-deep: #4A080C;
   --navy: #7A1116;
   --navy-mid: #9E1C20;
@@ -34,9 +39,9 @@ body {
   font-family: var(--font-sans);
   color: var(--ivory);
   background:
-    radial-gradient(circle at 50% 18%, rgba(212, 54, 48, 0.42), transparent 60%),
-    radial-gradient(circle at 82% 85%, rgba(242, 206, 112, 0.22), transparent 52%),
-    linear-gradient(165deg, #6B0E14 0%, #92181E 50%, #500A0F 100%);
+    radial-gradient(circle at 50% 18%, rgba(236, 92, 74, 0.32), transparent 60%),
+    radial-gradient(circle at 82% 85%, rgba(248, 200, 110, 0.24), transparent 52%),
+    linear-gradient(165deg, var(--bg-1) 0%, var(--bg-2) 50%, var(--bg-3) 100%);
 }
 
 body::before {
@@ -83,7 +88,7 @@ body {
   justify-content: space-between;
   gap: 14px 24px;
   border-bottom: 1px solid rgba(245, 215, 134, 0.28);
-  background: linear-gradient(180deg, rgba(74, 8, 12, 0.78), rgba(74, 8, 12, 0.16));
+  background: linear-gradient(180deg, rgba(96, 22, 16, 0.82), rgba(96, 22, 16, 0.18));
 }
 
 .wall-brand {

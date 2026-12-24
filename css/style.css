@@ -7,6 +7,11 @@
    ========================================================================== */
 
 :root {
+  /* Nền: đỏ son tươi, tông ấm (đổi 3 màu này để chỉnh nền) */
+  --bg-1: #932725;
+  --bg-2: #B8302E;
+  --bg-3: #7A201F;
+
   --navy-deep: #4A080C;
   --navy: #7A1116;
   --navy-mid: #9E1C20;
@@ -52,9 +57,9 @@ body {
   font-family: var(--font-sans);
   color: var(--ink);
   background:
-    radial-gradient(circle at 50% 18%, rgba(212, 54, 48, 0.42), transparent 58%),
-    radial-gradient(circle at 82% 84%, rgba(242, 206, 112, 0.22), transparent 52%),
-    linear-gradient(165deg, #6B0E14 0%, #92181E 50%, #500A0F 100%);
+    radial-gradient(circle at 50% 18%, rgba(236, 92, 74, 0.32), transparent 58%),
+    radial-gradient(circle at 82% 84%, rgba(248, 200, 110, 0.24), transparent 52%),
+    linear-gradient(165deg, var(--bg-1) 0%, var(--bg-2) 50%, var(--bg-3) 100%);
   background-attachment: fixed;
   overflow-x: hidden;
   line-height: 1.65;
@@ -996,7 +1001,7 @@ body[data-state="entering"] .envelope-stage {
   height: var(--nav-height);
   display: flex;
   align-items: center;
-  background: rgba(74, 8, 12, 0.9);
+  background: rgba(96, 22, 16, 0.92);
   -webkit-backdrop-filter: blur(12px);
   backdrop-filter: blur(12px);
   border-bottom: 1px solid rgba(245, 215, 134, 0.28);
@@ -1590,6 +1595,12 @@ body[data-state="entering"] .envelope-stage {
   text-wrap: balance;
 }
 
+/* Luôn ngắt: Câu lạc bộ / Cán bộ viên chức */
+.event-venue__name span {
+  display: block;
+  white-space: nowrap;
+}
+
 .event-venue__sub {
   margin: 2px 0 0;
   font-size: var(--event-fs);
@@ -2092,7 +2103,7 @@ body[data-state="entering"] .envelope-stage {
 
 /* Page Footer */
 .page-footer {
-  background: var(--navy-deep);
+  background: #601610;
   color: rgba(250, 246, 236, 0.76);
   border-top: 1px solid rgba(242, 215, 136, 0.22);
   padding: 22px 0;
@@ -2609,51 +2620,34 @@ body[data-state="entering"] .envelope-stage {
   z-index: 0;
 }
 
+/* Chữ vàng sắc nét: không dùng quầng mờ, chỉ sáng dần lên và có vệt sáng lướt qua */
 .festive .festive__text {
   position: relative;
-  filter: none;
   background-image:
-    linear-gradient(105deg, rgba(255, 255, 255, 0) 42%, #FFFFFF 50%, rgba(255, 255, 255, 0) 58%),
-    var(--gold-foil);
+    linear-gradient(105deg, rgba(255, 255, 255, 0) 44%, #FFFFFF 50%, rgba(255, 255, 255, 0) 56%),
+    linear-gradient(135deg, #FFF6CF 0%, #FBDD84 28%, #EDBE52 52%, #FFE9A8 76%, #E8B548 100%);
   background-size: 260% 100%, 100% 100%;
   background-position: 105% 0, 0 0;
   background-repeat: no-repeat;
-  animation: festiveShimmer 5s ease-in-out infinite;
+  filter: drop-shadow(0 1px 0 rgba(74, 12, 6, 0.8));
+  animation:
+    festiveShimmer 5s ease-in-out infinite,
+    festiveBrighten 2.5s ease-in-out infinite alternate;
 }
 
 .festive .festive__text:nth-child(2),
-.festive .hero-title__spring-words { animation-delay: 0.35s; }
-.festive .hero-title__spring-year { animation-delay: 0.7s; }
-
-/* Quầng sáng đúng hình chữ, nằm sau chữ */
-.festive .festive__text::before {
-  content: attr(data-text);
-  content: attr(data-text) / "";
-  position: absolute;
-  top: 0;
-  left: 0;
-  z-index: -1;
-  padding: inherit;
-  white-space: nowrap;
-  color: transparent;
-  text-shadow:
-    0 0 0.22em rgba(255, 226, 140, 0.95),
-    0 0 0.6em rgba(255, 184, 66, 0.75),
-    0 0 1.2em rgba(255, 140, 40, 0.55);
-  opacity: 0.7;
-  pointer-events: none;
-  animation: festiveGlow 2.5s ease-in-out infinite alternate;
-}
+.festive .hero-title__spring-words { animation-delay: 0.35s, 0s; }
+.festive .hero-title__spring-year { animation-delay: 0.7s, 0s; }
 
 .festive__spark {
   position: absolute;
   top: 55%;
-  width: 5px;
-  height: 5px;
-  margin: -2.5px 0 0 -2.5px;
+  width: 4px;
+  height: 4px;
+  margin: -2px 0 0 -2px;
   border-radius: 50%;
   background: #FFE9A6;
-  box-shadow: 0 0 8px 2px rgba(255, 200, 90, 0.85);
+  box-shadow: 0 0 3px rgba(255, 210, 110, 0.8);
   opacity: 0;
   pointer-events: none;
   animation: festiveSplash 5s cubic-bezier(0.16, 0.8, 0.4, 1) infinite;
@@ -2664,9 +2658,9 @@ body[data-state="entering"] .envelope-stage {
   40%, 100% { background-position: 5% 0, 0 0; }
 }
 
-@keyframes festiveGlow {
-  from { opacity: 0.35; }
-  to { opacity: 1; }
+@keyframes festiveBrighten {
+  from { filter: drop-shadow(0 1px 0 rgba(74, 12, 6, 0.8)) brightness(1); }
+  to { filter: drop-shadow(0 1px 0 rgba(74, 12, 6, 0.8)) brightness(1.18); }
 }
 
 @keyframes festiveSplash {
