@@ -2413,7 +2413,10 @@ body[data-state="hold"] .gift-card__cue { opacity: 1; }
 /* ==========================================================================
    Reduced Motion & Mobile Tightening
    ========================================================================== */
-@media (prefers-reduced-motion: reduce) {
+/* Chỉ áp dụng cho điện thoại, máy tính bảng. Nhiều laptop Windows tắt sẵn "Animation effects" cho nhẹ máy
+   nên trình duyệt nào cũng báo "giảm chuyển động"; trên laptop thiệp vẫn chạy đủ hiệu ứng.
+   Điều kiện này phải giống prefersReducedMotion trong js/main.js */
+@media (prefers-reduced-motion: reduce) and (hover: none), (prefers-reduced-motion: reduce) and (pointer: coarse) {
   html {
     scroll-behavior: auto;
   }

@@ -25,7 +25,10 @@ const CONFIG = {
 };
 
 (() => {
-  const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  // Chỉ xét trên điện thoại, máy tính bảng: xem giải thích ở mục Reduced Motion trong css/style.css
+  const prefersReducedMotion = window.matchMedia(
+    "(prefers-reduced-motion: reduce) and (hover: none), (prefers-reduced-motion: reduce) and (pointer: coarse)"
+  ).matches;
 
   // DOM References
   const body = document.body;
