@@ -30,7 +30,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;1,400&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Great+Vibes&family=Playfair+Display:ital,wght@0,500;0,700;0,800;1,600;1,700&display=swap" rel="stylesheet" />
 
-  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="css/style.css?v=3" />
   <link rel="stylesheet" href="css/tet-decor.css" />
 </head>
 <body data-state="closed">
@@ -88,6 +88,7 @@
        STAGE 1: ROYAL NAVY & GOLD ENVELOPE (CLOSED STATE)
        ========================================================= -->
   <section id="envelope-stage" class="envelope-stage" aria-label="Phong bì thư mời">
+    <div class="stage-dim" aria-hidden="true"></div>
     <div class="envelope-wrapper">
       <header class="stage-brand-block">
         <p class="stage-spring-banner festive">
@@ -108,18 +109,30 @@
         <div class="envelope" id="envelope">
           <div class="envelope__back"></div>
 
-          <button
-            type="button"
-            id="letter-preview-btn"
-            class="envelope__letter-preview"
-            aria-label="Nhấn để đọc nội dung thiệp mời Tất niên"
-            tabindex="-1"
-          >
-            <span class="letter-preview__kicker">Thư mời</span>
-            <span class="letter-preview__title">Tất niên</span>
-            <span class="letter-preview__sub">Xuân Đinh Mùi 2027</span>
-            <span class="letter-preview__cue" aria-hidden="true">Nhấn để đọc thiệp</span>
-          </button>
+          <!-- Tấm thiệp hai cánh: js/main.js nhân đôi mặt trước sang cánh phải -->
+          <div class="gift-card" id="gift-card">
+            <div class="gift-card__glow" aria-hidden="true"></div>
+            <div class="gift-door gift-door--left" aria-hidden="true">
+              <div class="gift-door__front">
+                <div class="gift-face">
+                  <span class="gift-face__kicker">Thư mời</span>
+                  <span class="gift-face__title">Tất niên</span>
+                  <span class="gift-face__spring">Xuân Đinh Mùi</span>
+                  <span class="gift-face__year">2027</span>
+                </div>
+              </div>
+              <div class="gift-door__back"></div>
+            </div>
+            <div class="gift-door gift-door--right" aria-hidden="true">
+              <div class="gift-door__front"></div>
+              <div class="gift-door__back"></div>
+            </div>
+            <div class="gift-card__sheen" aria-hidden="true"></div>
+            <img src="assets/img/cr.webp" alt="" class="gift-card__clasp" width="80" height="80" aria-hidden="true" />
+            <button type="button" id="letter-preview-btn" class="gift-card__open" aria-label="Mở thiệp mời Tất niên" tabindex="-1">
+              <span class="gift-card__cue" aria-hidden="true">Chạm để mở thiệp</span>
+            </button>
+          </div>
 
           <div class="envelope__pocket">
             <div class="envelope__frame">
@@ -158,6 +171,7 @@
         </div>
       </div>
     </div>
+    <div class="gift-burst" id="gift-burst" aria-hidden="true"></div>
   </section>
 
   <!-- =========================================================
@@ -413,6 +427,6 @@
   <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
   <script src="js/config.js"></script>
-  <script src="js/main.js"></script>
+  <script src="js/main.js?v=3"></script>
 </body>
 </html>

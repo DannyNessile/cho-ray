@@ -33,6 +33,10 @@ const CONFIG = {
   const invitationSheet = document.getElementById("invitation-sheet");
   const sealBtn = document.getElementById("seal-btn");
   const letterPreviewBtn = document.getElementById("letter-preview-btn");
+  const envelopeStage = document.getElementById("envelope-stage");
+  const envelope = document.getElementById("envelope");
+  const giftCard = document.getElementById("gift-card");
+  const giftBurst = document.getElementById("gift-burst");
   const closeBtn = document.getElementById("close-btn");
   const navCloseBtn = document.getElementById("nav-close-btn");
   const musicButtons = [
@@ -61,8 +65,6 @@ const CONFIG = {
   const linkPreview = document.getElementById("link-preview");
 
   // State
-  let autoOpenTimer = null;
-  let enterTimer = null;
   let toastTimer = null;
 
   /* =========================================================================
@@ -260,68 +262,369 @@ const CONFIG = {
   }
 
   /* =========================================================================
-     3. Envelope State Machine (closed -> peek [khách bấm "Mở"] -> entering -> open -> closed)
+     3. Mở thiệp hai lần lật: closed -> lift -> fly -> hold -> unfold -> open
+        (mô tả từng bước ở css/style.css). Máy bật "giảm chuyển động" hoặc quá cũ thì mở thẳng.
      ========================================================================= */
-  function revealFullInvitation() {
-    if (body.dataset.state !== "peek") return;
-    clearTimeout(autoOpenTimer);
-    clearTimeout(enterTimer);
+  const HOLD_MS = 3200; // thời gian dừng khoe thiệp nếu khách không chạm
+  let motions = [];
+  let openNow = null;
+  let fx = null;
 
-    if (prefersReducedMotion) {
-      body.dataset.state = "open";
-      cardStage.hidden = false;
-      window.scrollTo(0, 0);
-      invitationSheet.focus({ preventScroll: true });
-      announce("Đã mở thiệp mời Tất niên 2026");
-      return;
-    }
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const easeInOut = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 
-    body.dataset.state = "entering";
-    enterTimer = setTimeout(() => {
-      body.dataset.state = "open";
-      cardStage.hidden = false;
-      window.scrollTo({ top: 0, behavior: "instant" });
-      invitationSheet.focus({ preventScroll: true });
-      announce("Đã mở thiệp mời Tất niên 2026");
-    }, 480);
+  function animate(el, frames, options) {
+    const motion = el.animate(frames, { fill: "forwards", ...options });
+    motions.push(motion);
+    return motion;
   }
 
-  function openEnvelopeToPeek() {
+  const finished = (motion) => new Promise((resolve) => { motion.onfinish = resolve; });
+
+  function showInvitation() {
+    body.dataset.state = "open";
+    cardStage.hidden = false;
+    motions.forEach((motion) => motion.cancel());
+    motions = [];
+    cardStage.style.transformOrigin = "";
+    openNow = null;
+    if (fx) fx.finish();
+    fx = null;
+    if (letterPreviewBtn) letterPreviewBtn.tabIndex = -1;
+    window.scrollTo({ top: 0, behavior: "instant" });
+    invitationSheet.focus({ preventScroll: true });
+    announce("Đã mở thiệp mời Tất niên 2026");
+  }
+
+  /* Cỡ thiệp và các điểm trên đường bay, tính theo màn hình của khách (gốc tọa độ: tâm phong bì) */
+  function planFlight() {
+    const vw = envelopeStage.clientWidth;
+    const vh = envelopeStage.clientHeight;
+    const env = envelope.getBoundingClientRect();
+    const cx = env.left + env.width / 2;
+    const cy = env.top + env.height / 2;
+
+    const gw = 2 * Math.round(Math.min(vw * 0.84, 440, vh * 0.54) / 2);
+    const gh = 2 * Math.round(Math.min(gw * 1.46, vh * 0.8) / 2);
+    const inside = Math.min((env.width * 0.88) / gw, (env.height * 0.9) / gh);
+    const away = inside * 0.86; // rút ra xong thì ở phía sau, nhỏ hơn một chút
+    const outY = -env.height / 2 - (gh * away) / 2 - 8; // mép dưới thiệp cao hơn miệng phong bì: rút hẳn 100%
+    const drop = Math.max(36, 14 - (cy + outY - (gh * away) / 2)); // hạ phong bì xuống để đủ chỗ rút
+
+    return { vw, vh, cx, cy, gw, gh, inside, away, outY, drop, endX: vw / 2 - cx, endY: vh / 2 - cy - drop };
+  }
+
+  /* Đường bay cầu vồng: vồng lên và lượn sang phải ở phía sau, rồi hạ xuống phía trước, to dần */
+  function flightAt(p, t) {
+    const k = easeInOut(t);
+    const arch = Math.sin(Math.PI * k);
+    const near = k * k * (1.12 - 0.12 * k);
+    const scale = lerp(p.away * (1 - 0.3 * Math.sin(Math.PI * Math.min(1, k * 1.6))), 1, near);
+    const room = Math.max(0, (p.vw - p.gw * scale * 1.12) / 2); // lượn rộng hết mức mà không ra ngoài màn hình
+    return {
+      x: lerp(0, p.endX, k) + arch * Math.min(room, 330),
+      y: lerp(p.outY, p.endY, k * k * (3 - 2 * k)) - arch * p.vh * 0.07,
+      scale,
+      turn: arch * 13,
+      tilt: arch * 24
+    };
+  }
+
+  const cardTransform = ({ x, y, scale, turn = 0, tilt = 0 }) =>
+    `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) perspective(1400px) rotateX(${tilt.toFixed(2)}deg) rotate(${turn.toFixed(2)}deg) scale(${scale.toFixed(4)})`;
+
+  async function openEnvelope() {
     if (body.dataset.state !== "closed") return;
     tryPlayMusic();
-
-    if (prefersReducedMotion) {
-      body.dataset.state = "open";
-      cardStage.hidden = false;
-      window.scrollTo(0, 0);
-      invitationSheet.focus({ preventScroll: true });
-      announce("Đã mở thiệp mời Tất niên 2026");
+    if (prefersReducedMotion || !giftCard || !giftCard.animate) {
+      showInvitation();
       return;
     }
 
-    body.dataset.state = "peek";
-    if (letterPreviewBtn) {
-      letterPreviewBtn.tabIndex = 0;
-    }
-    announce("Phong bì đã mở. Nhấn vào tờ thiệp để đọc chi tiết, hoặc đợi 2 giây để tự động mở.");
+    const p = planFlight();
+    giftCard.style.setProperty("--gw", `${p.gw}px`);
+    giftCard.style.setProperty("--gh", `${p.gh}px`);
+    fx = createFx();
 
-    clearTimeout(autoOpenTimer);
-    autoOpenTimer = setTimeout(() => {
-      revealFullInvitation();
-    }, 2000);
+    // Lần lật 1: nắp mở chậm (CSS), tay kéo thiệp lên một nhịp, ngừng lấy đà rồi rút hẳn ra
+    body.dataset.state = "lift";
+    announce("Đang mở phong bì");
+    animate(envelope, [{ transform: "none" }, { transform: `translateY(${p.drop}px)` }], {
+      duration: 1500, delay: 250, easing: "cubic-bezier(0.45, 0, 0.2, 1)", fill: "both"
+    });
+    const pull = (part, turn) => cardTransform({ x: 0, y: p.outY * part, scale: lerp(p.inside, p.away, part), turn });
+    await finished(animate(giftCard, [
+      { transform: pull(0, 0), easing: "cubic-bezier(0.4, 0, 0.3, 1)" },
+      { transform: pull(0.3, -1.4), offset: 0.36, easing: "cubic-bezier(0.5, 0, 0.6, 1)" },
+      { transform: pull(0.36, -0.8), offset: 0.5, easing: "cubic-bezier(0.45, 0, 0.2, 1)" },
+      { transform: pull(1, 0) }
+    ], { duration: 2100, delay: 1000, fill: "both" }));
+
+    // Bay cầu vồng từ sau ra trước, phong bì mờ đi, để lại vệt bụi bảy màu
+    body.dataset.state = "fly";
+    const STEPS = 30;
+    const flight = animate(giftCard, Array.from({ length: STEPS + 1 }, (_, i) => ({ transform: cardTransform(flightAt(p, i / STEPS)) })), { duration: 1700 });
+    fx.follow(() => {
+      const t = Math.min(1, (flight.currentTime || 0) / 1700);
+      const at = flightAt(p, t);
+      return { x: p.cx + at.x, y: p.cy + p.drop + at.y, width: p.gw * at.scale, height: p.gh * at.scale, turn: (at.turn * Math.PI) / 180 };
+    });
+    await finished(flight);
+
+    // Dừng giữa màn hình: lấp lánh và pháo hoa hai bên, chờ khách chạm hoặc tự mở
+    body.dataset.state = "hold";
+    letterPreviewBtn.tabIndex = 0;
+    letterPreviewBtn.focus({ preventScroll: true });
+    announce("Thiệp đã ra khỏi phong bì. Chạm để mở thiệp, hoặc chờ vài giây để tự mở.");
+    const rest = { x: p.endX, y: p.endY, scale: 1 };
+    animate(giftCard, [
+      { transform: cardTransform(rest) },
+      { transform: cardTransform({ ...rest, y: p.endY - 7 }) },
+      { transform: cardTransform(rest) }
+    ], { duration: 2600, iterations: Infinity, easing: "ease-in-out" });
+    fx.celebrate({ left: (p.vw - p.gw) / 2, top: (p.vh - p.gh) / 2, width: p.gw, height: p.gh });
+    await new Promise((resolve) => {
+      openNow = resolve;
+      setTimeout(resolve, HOLD_MS);
+    });
+    if (body.dataset.state !== "hold") return;
+
+    // Lần lật 2: hai cánh mở từ giữa sang hai bên, thấy ruột là trang thiệp thật thu nhỏ trong khung
+    body.dataset.state = "unfold";
+    fx.calm();
+    animate(giftCard, [{ transform: cardTransform(rest) }], { duration: 1 });
+    cardStage.hidden = false;
+    window.scrollTo({ top: 0, behavior: "instant" });
+    p.vw = cardStage.clientWidth; // máy tính: thanh cuộn vừa hiện ra làm trang hẹp lại một chút
+    const k = Math.max(p.gw / p.vw, p.gh / p.vh);
+    const height = cardStage.offsetHeight;
+    const holeX = (p.vw - p.gw / k) / 2;
+    const holeY = (p.vh - p.gh / k) / 2;
+    cardStage.style.transformOrigin = `50% ${p.vh / 2}px`;
+    const small = { transform: `scale(${k})`, clipPath: `inset(${holeY}px ${holeX}px ${height - p.vh + holeY}px ${holeX}px round ${12 / k}px)` };
+    const full = { transform: "scale(1)", clipPath: `inset(0px 0px ${height - p.vh}px 0px round 0px)` };
+    animate(cardStage, [small, small], { duration: 1 });
+
+    const [clasp, left, right, glow] = [".gift-card__clasp", ".gift-door--left", ".gift-door--right", ".gift-card__glow"].map((q) => giftCard.querySelector(q));
+    animate(clasp, [{ transform: "scale(1)", opacity: 1 }, { transform: "scale(1.5)", opacity: 0 }], { duration: 320, easing: "ease-out" });
+    const SWING_MS = 1500;
+    const swing = { duration: SWING_MS, delay: 160, easing: "cubic-bezier(0.5, 0.05, 0.3, 1)" };
+    animate(left, [{ transform: "rotateY(0deg)" }, { transform: "rotateY(-164deg)" }], swing);
+    animate(right, [{ transform: "rotateY(0deg)" }, { transform: "rotateY(164deg)" }], swing);
+    await new Promise((resolve) => setTimeout(resolve, 160 + SWING_MS * 0.62)); // hai cánh đã mở gần hết
+    if (body.dataset.state !== "unfold") return;
+
+    // Bùng sáng nhẹ như khui quà, ruột thiệp giãn ra kín màn hình
+    fx.pop(p.vw / 2, p.vh / 2);
+    animate(giftBurst, [
+      { transform: "scale(0.12) rotate(0deg)", opacity: 0 },
+      { transform: "scale(0.62) rotate(8deg)", opacity: 0.92, offset: 0.3 },
+      { transform: "scale(1) rotate(16deg)", opacity: 0 }
+    ], { duration: 1350, easing: "ease-out" });
+    // Làm mờ mặt trong chứ không làm mờ cả cánh: opacity trên cánh sẽ làm phẳng 3D và lộ mặt trước bị soi ngược
+    giftCard.querySelectorAll(".gift-door__back").forEach((back) => {
+      animate(back, [{ opacity: 1 }, { opacity: 0 }], { duration: 520, delay: 120, easing: "ease-in", fill: "both" });
+    });
+    animate(glow, [{ opacity: 1 }, { opacity: 0 }], { duration: 300 });
+    await finished(animate(cardStage, [small, full], { duration: 950, easing: "cubic-bezier(0.5, 0, 0.15, 1)" }));
+    await new Promise((resolve) => setTimeout(resolve, 380)); // để quầng sáng tan hết rồi mới gỡ lớp phong bì
+    if (body.dataset.state === "unfold") showInvitation();
   }
 
   function closeInvitation() {
-    clearTimeout(autoOpenTimer);
-    clearTimeout(enterTimer);
     body.dataset.state = "closed";
     cardStage.hidden = true;
-    if (letterPreviewBtn) {
-      letterPreviewBtn.tabIndex = -1;
-    }
     window.scrollTo({ top: 0, behavior: "instant" });
     if (sealBtn) sealBtn.focus({ preventScroll: true });
     announce("Đã quay lại phong bì thư mời");
+  }
+
+  /* Lớp vẽ pháo hoa, bụi vàng, sao lấp lánh. Chỉ tồn tại trong lúc mở thiệp */
+  function createFx() {
+    const canvas = document.createElement("canvas");
+    canvas.className = "fx-canvas";
+    canvas.setAttribute("aria-hidden", "true");
+    const ctx = canvas.getContext("2d");
+    const vw = window.innerWidth;
+    const vh = envelopeStage.clientHeight;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = vw * dpr;
+    canvas.height = vh * dpr;
+    canvas.style.height = `${vh}px`;
+    document.body.appendChild(canvas);
+    ctx.scale(dpr, dpr);
+
+    const PALETTES = [["#FFE58F", "#FFC02E"], ["#FF6B4A", "#FFD27A"], ["#FFFFFF", "#FFDD66"], ["#FF7FA8", "#FFE9A6"]];
+    const RAINBOW = ["#FF6A5A", "#FFA040", "#FFDD55", "#7FE07A", "#66CDF2", "#8C9BFF", "#DE8CF5"];
+    const pick = (list) => list[Math.floor(Math.random() * list.length)];
+    const span = Math.min(vw, vh);
+    let dots = [];
+    let source = null;
+    let card = null;
+    let ending = false;
+    let nextRocket = 0;
+    let side = 0;
+    let last = 0;
+    let previous = null;
+    let dustDebt = 0;
+
+    const add = (dot) => { if (dots.length < 1200) dots.push({ age: 0, vx: 0, vy: 0, g: 0, drag: 1, size: 2, ...dot }); };
+
+    function explode(x, y) {
+      const colors = pick(PALETTES);
+      const count = vw < 600 ? 42 : 60;
+      for (let i = 0; i < count; i++) {
+        const angle = (i / count) * Math.PI * 2 + Math.random() * 0.12;
+        const speed = span * (i % 3 ? 0.74 : 0.42) * (0.85 + Math.random() * 0.3);
+        add({ kind: "streak", x, y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, g: span * 0.32, drag: 0.14, life: 1.05 + Math.random() * 0.55, color: pick(colors), size: 2.7 });
+      }
+      add({ kind: "flash", x, y, life: 0.32, size: span * 0.26 });
+    }
+
+    // Quả pháo bay từ mép dưới lên rồi nổ ở hai bên thiệp, phải trái xen kẽ
+    function launch() {
+      side = 1 - side;
+      const edge = card ? Math.max(card.left * 0.55, vw * 0.09) : vw * 0.12;
+      const x = side ? vw - edge : edge;
+      const rise = 0.55 + Math.random() * 0.12;
+      const top = vh * (0.08 + Math.random() * 0.34);
+      add({ kind: "streak", x: x + (side ? 1 : -1) * 8, y: vh, vy: (top - vh) / rise, vx: (side ? -1 : 1) * 14, life: rise, color: "#FFE9A6", size: 2.6, onEnd: explode });
+    }
+
+    function star(x, y, size, color, alpha) {
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      for (let i = 0; i < 8; i++) {
+        const r = i % 2 ? size * 0.2 : size;
+        ctx.lineTo(x + Math.cos((i * Math.PI) / 4) * r, y + Math.sin((i * Math.PI) / 4) * r);
+      }
+      ctx.fill();
+    }
+
+    function frame(now) {
+      const dt = Math.min(0.04, (now - (last || now)) / 1000);
+      last = now;
+      ctx.clearRect(0, 0, vw, vh);
+
+      // Bụi bảy màu rải đều theo quãng đường, nên máy nhanh hay chậm đều ra cùng một dải
+      const at = source && source();
+      if (at && previous) {
+        const dx = at.x - previous.x;
+        const dy = at.y - previous.y;
+        const length = Math.hypot(dx, dy);
+        const STEP = 5;
+        for (dustDebt += length; dustDebt >= STEP && length; dustDebt -= STEP) {
+          const back = (dustDebt - STEP) / length;
+          RAINBOW.forEach((color, i) => {
+            const offset = (i / 6 - 0.5) * at.width * 0.8 + (Math.random() - 0.5) * 6;
+            add({ kind: "dust", x: at.x - dx * back - (dy / length) * offset, y: at.y - dy * back + (dx / length) * offset, vx: (Math.random() - 0.5) * 16, vy: 6 + Math.random() * 16, life: 1.2 + Math.random() * 0.7, color, size: 2.6 + Math.random() * 3.2 });
+          });
+        }
+      }
+      previous = at;
+
+      if (card && !ending) {
+        if (now > nextRocket) {
+          launch();
+          nextRocket = now + 330 + Math.random() * 180;
+        }
+        if (Math.random() < dt * 26) {
+          const onEdge = Math.random() < 0.6;
+          const x = card.left + (onEdge && Math.random() < 0.5 ? Math.round(Math.random()) : Math.random()) * card.width;
+          const y = card.top + Math.random() * card.height;
+          add({ kind: "star", x, y, life: 0.6 + Math.random() * 0.6, color: pick(["#FFFFFF", "#FFF0BE", "#FFD977"]), size: 5 + Math.random() * 9 });
+        }
+      }
+
+      ctx.globalCompositeOperation = "lighter";
+      ctx.save();
+      const mask = at || (card && { x: card.left + card.width / 2, y: card.top + card.height / 2, width: card.width, height: card.height, turn: 0 });
+      if (mask) {
+        // Chừa mặt thiệp ra để dải bụi luôn nằm phía sau thiệp
+        ctx.beginPath();
+        ctx.rect(0, 0, vw, vh);
+        const cos = Math.cos(mask.turn);
+        const sin = Math.sin(mask.turn);
+        [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(([sx, sy], i) => {
+          const px = (sx * mask.width) / 2;
+          const py = (sy * mask.height) / 2;
+          ctx[i ? "lineTo" : "moveTo"](mask.x + px * cos - py * sin, mask.y + px * sin + py * cos);
+        });
+        ctx.closePath();
+        ctx.clip("evenodd");
+      }
+      const alive = [];
+      const done = [];
+      // Vẽ bụi trước (phía sau thiệp), pháo hoa và sao sau (phía trước thiệp)
+      let behind = true;
+      for (const d of [...dots.filter((dot) => dot.kind === "dust"), ...dots.filter((dot) => dot.kind !== "dust")]) {
+        if (behind && d.kind !== "dust") {
+          ctx.restore();
+          behind = false;
+        }
+        d.age += dt;
+        const t = d.age / d.life;
+        if (t >= 1) {
+          if (d.onEnd) done.push(d);
+          continue;
+        }
+        const slow = Math.pow(d.drag, dt);
+        d.vx *= slow;
+        d.vy = d.vy * slow + d.g * dt;
+        d.x += d.vx * dt;
+        d.y += d.vy * dt;
+        if (d.kind === "streak") {
+          ctx.globalAlpha = d.onEnd ? 0.9 : 1 - t * t;
+          ctx.strokeStyle = d.color;
+          ctx.lineWidth = d.size * (1 - t * 0.6);
+          ctx.lineCap = "round";
+          ctx.beginPath();
+          ctx.moveTo(d.x, d.y);
+          ctx.lineTo(d.x - d.vx * 0.085, d.y - d.vy * 0.085);
+          ctx.stroke();
+        } else if (d.kind === "star") {
+          star(d.x, d.y, d.size * Math.sin(Math.PI * t), d.color, 0.95);
+        } else if (d.kind === "flash") {
+          const light = ctx.createRadialGradient(d.x, d.y, 0, d.x, d.y, d.size);
+          light.addColorStop(0, "rgba(255, 240, 196, 0.75)");
+          light.addColorStop(1, "rgba(255, 190, 90, 0)");
+          ctx.globalAlpha = 1 - t;
+          ctx.fillStyle = light;
+          ctx.fillRect(d.x - d.size, d.y - d.size, d.size * 2, d.size * 2);
+        } else {
+          ctx.globalAlpha = 0.85 * (1 - t);
+          ctx.fillStyle = d.color;
+          ctx.beginPath();
+          ctx.arc(d.x, d.y, d.size * (1 - t * 0.5), 0, Math.PI * 2);
+          ctx.fill();
+        }
+        alive.push(d);
+      }
+      if (behind) ctx.restore();
+      ctx.globalCompositeOperation = "source-over";
+      dots = alive;
+      done.forEach((d) => { if (!ending) d.onEnd(d.x, d.y); });
+
+      if (ending && !dots.length) canvas.remove();
+      else requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+
+    return {
+      follow(fn) { source = fn; },
+      celebrate(rect) { card = rect; source = null; },
+      calm() { card = null; }, // ngừng bắn thêm, quả đang bay vẫn nổ
+      pop(x, y) {
+        const count = vw < 600 ? 46 : 80;
+        for (let i = 0; i < count; i++) {
+          const angle = Math.random() * Math.PI * 2;
+          const speed = span * (0.5 + Math.random() * 1.1);
+          add({ kind: i % 3 ? "dust" : "star", x, y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, g: span * 0.25, drag: 0.12, life: 0.8 + Math.random() * 0.7, color: pick(["#FFF6D8", "#FFE08A", "#FFC95E"]), size: i % 3 ? 2 + Math.random() * 2 : 6 + Math.random() * 6 });
+        }
+      },
+      finish() { ending = true; }
+    };
   }
 
   /* =========================================================================
@@ -726,8 +1029,19 @@ const CONFIG = {
   initPetalsCanvas();
   initFestiveSparks();
 
-  if (sealBtn) sealBtn.addEventListener("click", openEnvelopeToPeek);
-  if (letterPreviewBtn) letterPreviewBtn.addEventListener("click", revealFullInvitation);
+  if (sealBtn) sealBtn.addEventListener("click", openEnvelope);
+  if (letterPreviewBtn) letterPreviewBtn.addEventListener("click", () => openNow && openNow());
+  // Xoay máy giữa chừng thì các vị trí đã tính không còn đúng: mở thẳng thiệp
+  let lastWidth = window.innerWidth;
+  window.addEventListener("resize", () => {
+    if (window.innerWidth === lastWidth) return;
+    lastWidth = window.innerWidth;
+    if (!["closed", "open"].includes(body.dataset.state)) showInvitation();
+  });
+  if (giftCard) {
+    // Mặt trước nằm vắt qua hai cánh: cánh phải dùng bản sao của mặt trước
+    giftCard.querySelector(".gift-door--right .gift-door__front").appendChild(giftCard.querySelector(".gift-face").cloneNode(true));
+  }
   if (closeBtn) closeBtn.addEventListener("click", closeInvitation);
   if (navCloseBtn) navCloseBtn.addEventListener("click", closeInvitation);
   musicButtons.forEach((btn) => btn.addEventListener("click", toggleMusic));

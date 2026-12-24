@@ -286,10 +286,6 @@ body[data-state="open"] .envelope-stage {
   display: none;
 }
 
-body[data-state="opening"] .envelope-stage {
-  pointer-events: none;
-}
-
 /* 3-row grid (1fr | envelope | 1fr): the envelope itself sits at the exact center of the
    viewport, while the brand block rests in the top row right above it. On very short screens
    the top row grows to fit the brand block and the envelope gracefully shifts down. */
@@ -417,7 +413,6 @@ body[data-state="opening"] .envelope-stage {
   border-radius: 14px;
   box-shadow: var(--shadow-envelope);
   perspective: 1200px;
-  transition: transform 0.7s var(--ease-ceremonial);
 }
 
 .envelope__back {
@@ -430,67 +425,6 @@ body[data-state="opening"] .envelope-stage {
   border-radius: 14px;
   background: linear-gradient(155deg, #E8D7B2 0%, #D9C292 100%);
   border: 1px solid rgba(201, 158, 66, 0.72);
-}
-
-.envelope__letter-preview {
-  position: absolute;
-  left: 6%;
-  right: 6%;
-  top: 14px;
-  bottom: 18px;
-  width: 88%;
-  border-radius: 10px;
-  background: #FFFDF7;
-  background-image: url("../assets/img/grain.svg");
-  border: 1.5px solid rgba(201, 158, 66, 0.85);
-  box-shadow: 0 -6px 24px rgba(2, 10, 24, 0.22);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: flex-start;
-  padding: 18px 20px;
-  text-align: center;
-  transform: translateY(0);
-  opacity: 0;
-  z-index: 2;
-  pointer-events: none;
-  cursor: pointer;
-  transition: transform 0.72s var(--ease-ceremonial) 0.38s, opacity 0.25s ease 0.32s, box-shadow 0.3s ease;
-}
-
-.letter-preview__cue {
-  margin-top: 8px;
-  font-size: 0.74rem;
-  font-weight: 600;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: #9E2320;
-  opacity: 0;
-  transition: opacity 0.35s ease 0.85s;
-}
-
-.letter-preview__kicker {
-  font-size: 0.78rem;
-  color: #A62421;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
-  font-weight: 600;
-}
-
-.letter-preview__title {
-  margin-top: 6px;
-  font-family: var(--font-script);
-  font-size: 2.65rem;
-  font-weight: 400;
-  color: #921B18;
-  line-height: 1.15;
-}
-
-.letter-preview__sub {
-  margin-top: 6px;
-  font-size: 0.8125rem;
-  color: #9E332E;
-  font-weight: 500;
 }
 
 .envelope__pocket {
@@ -686,7 +620,6 @@ body[data-state="opening"] .envelope-stage {
   overflow: hidden;
   transform-origin: top center;
   backface-visibility: visible;
-  transition: transform 0.62s var(--ease-ceremonial) 0.14s, z-index 0s linear 0.36s;
   filter: drop-shadow(0 6px 12px rgba(105, 74, 24, 0.24));
 }
 
@@ -781,87 +714,390 @@ body[data-state="opening"] .envelope-stage {
   letter-spacing: 0.04em;
 }
 
-/* Opening & Peek Choreography:
-   1) data-state="peek": seal fades out, flap opens behind, envelope lowers, ivory letter slides out
-      and gently beckons (pulling up & down + golden pulse) inviting the user to click it (or auto-opens in 2s).
-   2) data-state="entering": letter slides further up & envelope stage fades into full-page view. */
-body[data-state="peek"] .wax-seal,
-body[data-state="entering"] .wax-seal {
+/* ==========================================================================
+   Mở thiệp hai lần lật (js/main.js, mục 3), theo data-state trên <body>:
+   lift   nắp phong bì lật chậm, thiệp được rút hẳn ra khỏi bao
+   fly    thiệp bay vòng từ sau ra trước, to dần; phong bì mờ đi
+   hold   dừng giữa màn hình, lấp lánh, pháo hoa hai bên; chạm hoặc chờ để mở
+   unfold hai cánh mở sang hai bên, bùng sáng, ruột thiệp giãn ra thành trang thiệp
+   ========================================================================== */
+body:not([data-state="closed"]) .wax-seal {
   transform: translate(-50%, -50%) scale(1.18);
   opacity: 0;
   pointer-events: none;
 }
 
-body[data-state="peek"] .envelope__flap,
-body[data-state="entering"] .envelope__flap {
+body:not([data-state="closed"]) .envelope__flap {
   transform: rotateX(180deg);
   z-index: 1;
+  transition: transform 1.35s cubic-bezier(0.5, 0.05, 0.3, 1) 0.15s, z-index 0s linear 0.8s;
 }
 
-body[data-state="peek"] .envelope__letter-preview {
-  opacity: 1;
-  pointer-events: auto;
+.envelope__back,
+.envelope__pocket,
+.envelope__flap-inner {
+  transition: opacity 0.9s ease;
+}
+
+.envelope { transition: box-shadow 0.6s ease; }
+
+body[data-state="fly"] .envelope,
+body[data-state="hold"] .envelope,
+body[data-state="unfold"] .envelope {
+  box-shadow: 0 0 0 rgba(34, 4, 7, 0);
+}
+
+body[data-state="fly"] .envelope__back,
+body[data-state="hold"] .envelope__back,
+body[data-state="unfold"] .envelope__back,
+body[data-state="fly"] .envelope__pocket,
+body[data-state="hold"] .envelope__pocket,
+body[data-state="unfold"] .envelope__pocket,
+body[data-state="fly"] .envelope__flap-inner,
+body[data-state="hold"] .envelope__flap-inner,
+body[data-state="unfold"] .envelope__flap-inner {
+  opacity: 0;
+}
+
+.stage-brand-block { transition: opacity 0.5s ease 0.2s; }
+body:not([data-state="closed"]) .stage-brand-block { opacity: 0; }
+
+/* Nền tối nhẹ để thiệp và pháo hoa nổi lên */
+.stage-dim {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  background: radial-gradient(circle at 50% 50%, rgba(48, 4, 8, 0.34), rgba(38, 3, 6, 0.74));
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.9s ease;
+}
+
+body[data-state="fly"] .stage-dim,
+body[data-state="hold"] .stage-dim { opacity: 1; }
+
+.envelope-wrapper { position: relative; }
+
+/* Ruột thiệp (trang thiệp thật) nằm dưới hai cánh trong lúc mở */
+body[data-state="unfold"] { touch-action: none; }
+
+body[data-state="unfold"] .envelope-stage {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 20;
+  pointer-events: none;
+}
+
+body[data-state="unfold"] .card-stage { pointer-events: none; }
+
+body[data-state="unfold"] .floating-controls {
+  opacity: 0;
+  transition: opacity 0.4s ease;
+}
+
+/* --gw, --gh: cỡ thiệp khi dừng giữa màn hình. Thiệp dựng ở cỡ lớn rồi thu nhỏ để chữ luôn sắc nét */
+.gift-card {
+  position: absolute;
+  top: 50%;
+  left: 50%;
   z-index: 2;
-  transform: translateY(-34%);
-  animation: letterBeckon 1.9s ease-in-out 1.05s infinite;
+  width: var(--gw, 320px);
+  height: var(--gh, 460px);
+  margin: calc(var(--gh, 460px) / -2) 0 0 calc(var(--gw, 320px) / -2);
+  font-size: calc(var(--gw, 320px) / 20);
+  perspective: 1600px;
+  visibility: hidden;
 }
 
-body[data-state="peek"] .envelope__letter-preview:hover {
+body:not([data-state="closed"]) .gift-card { visibility: visible; }
+
+body[data-state="fly"] .gift-card,
+body[data-state="hold"] .gift-card,
+body[data-state="unfold"] .gift-card { z-index: 6; }
+
+.gift-card__glow {
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  bottom: -2px;
+  left: -2px;
+  border-radius: 14px;
+  box-shadow: 0 0 26px 4px rgba(255, 214, 120, 0.7), 0 0 90px 18px rgba(255, 176, 74, 0.42);
+  opacity: 0;
+  transition: opacity 0.6s ease;
+}
+
+body[data-state="hold"] .gift-card__glow {
+  opacity: 1;
+  animation: giftGlow 1.6s ease-in-out infinite alternate;
+}
+
+body[data-state="unfold"] .gift-card__glow { opacity: 1; }
+
+@keyframes giftGlow {
+  from { opacity: 0.55; }
+  to { opacity: 1; }
+}
+
+.gift-door {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 50%;
+  -webkit-transform-style: preserve-3d;
+  transform-style: preserve-3d;
+}
+
+.gift-door--left { left: 0; transform-origin: 0 50%; }
+.gift-door--right { right: 0; transform-origin: 100% 50%; }
+
+.gift-door__front,
+.gift-door__back {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  overflow: hidden;
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+}
+
+.gift-door--left .gift-door__front,
+.gift-door--right .gift-door__back { border-radius: 12px 0 0 12px; }
+.gift-door--right .gift-door__front,
+.gift-door--left .gift-door__back { border-radius: 0 12px 12px 0; }
+
+/* Mặt trong của cánh: giấy ngà viền vàng */
+.gift-door__back {
+  transform: rotateY(180deg);
+  background: linear-gradient(160deg, #FFFAEC 0%, #F1E2BF 100%);
+  box-shadow: inset 0 0 0 1px #D9B45C, inset 0 0 0 7px #FBF3DD, inset 0 0 0 8px rgba(201, 158, 66, 0.6);
+}
+
+/* Mặt trước vẽ nguyên tấm, mỗi cánh hiện một nửa */
+.gift-face {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 200%;
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-top: 13%;
+  text-align: center;
+  background:
+    radial-gradient(circle at 50% 26%, rgba(232, 74, 54, 0.62), transparent 62%),
+    linear-gradient(165deg, #9C1A1C 0%, #7A1014 55%, #5A090E 100%);
+}
+
+.gift-door--right .gift-face { left: -100%; }
+
+.gift-face::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  background: url("../assets/img/waves.svg") 50% 0 / 4.2em auto;
+  opacity: 0.16;
+}
+
+.gift-face::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  border-radius: 12px;
   box-shadow:
-    0 0 0 2.5px var(--gold-bright),
-    0 -14px 36px rgba(242, 215, 136, 0.42);
+    inset 0 0 0 2px #E9C063,
+    inset 0 0 0 8px rgba(90, 9, 14, 0.9),
+    inset 0 0 0 9px rgba(244, 211, 128, 0.85);
 }
 
-body[data-state="peek"] .letter-preview__cue {
-  opacity: 1;
-  animation: cueBlink 1.9s ease-in-out 1.05s infinite;
+.gift-face__kicker,
+.gift-face__title,
+.gift-face__spring,
+.gift-face__year {
+  position: relative;
+  color: #F8DE8C;
+  font-family: var(--font-title);
+  font-weight: 700;
+  line-height: 1.2;
 }
 
-@keyframes letterBeckon {
-  0%, 100% {
-    transform: translateY(-34%);
-    box-shadow:
-      0 0 0 1.5px rgba(242, 215, 136, 0.7),
-      0 -8px 24px rgba(242, 215, 136, 0.22);
-  }
-  50% {
-    transform: translateY(-42%);
-    box-shadow:
-      0 0 0 3px rgba(242, 215, 136, 0.95),
-      0 -16px 38px rgba(242, 215, 136, 0.48);
-  }
+.gift-face__kicker {
+  font-size: 1.3em;
+  letter-spacing: 0.26em;
+  padding-left: 0.26em;
+  text-transform: uppercase;
 }
 
-@keyframes cueBlink {
-  0%, 100% { opacity: 0.55; }
-  50% { opacity: 1; }
+.gift-face__title {
+  margin-top: 0.06em;
+  font-family: var(--font-script);
+  font-size: 4.9em;
+  font-weight: 400;
+  color: #FFF1C4;
+  text-shadow: 0 2px 0 rgba(60, 4, 8, 0.55);
 }
 
-body[data-state="peek"] .envelope,
-body[data-state="entering"] .envelope {
-  transform: translateY(88px) scale(0.95);
-  transition: transform 0.72s var(--ease-ceremonial) 0.3s;
+.gift-face__spring {
+  margin-top: auto;
+  font-size: 1.25em;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
 }
 
-body[data-state="peek"] .stage-brand-block,
-body[data-state="entering"] .stage-brand-block {
+.gift-face__year {
+  margin-bottom: 26%;
+  font-size: 2.5em;
+  font-variant-numeric: lining-nums;
+  letter-spacing: 0.08em;
+}
+
+/* Đường giáp hai cánh */
+.gift-door--left .gift-door__front::after,
+.gift-door--right .gift-door__front::after {
+  content: "";
+  position: absolute;
+  top: 9px;
+  bottom: 9px;
+  width: 9px;
+}
+
+.gift-door--left .gift-door__front::after {
+  right: 0;
+  background: linear-gradient(90deg, transparent, rgba(40, 2, 5, 0.45));
+}
+
+.gift-door--right .gift-door__front::after {
+  left: 0;
+  border-left: 1px solid rgba(255, 224, 150, 0.55);
+  background: linear-gradient(270deg, transparent, rgba(40, 2, 5, 0.18));
+}
+
+/* Khóa thiệp: logo bệnh viện nằm trên đường giáp */
+.gift-card__clasp {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 4.7em;
+  height: 4.7em;
+  margin: -2em 0 0 -2.35em;
+  padding: 3px;
+  border-radius: 50%;
+  background: #FFFDF6;
+  box-shadow: 0 0 0 3px #E2B24E, 0 0 0 5px #8C5E10, 0 6px 16px rgba(30, 2, 4, 0.55);
+}
+
+/* Vệt sáng quét ngang mặt thiệp khi đang chờ mở */
+.gift-card__sheen {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  border-radius: 12px;
+  overflow: hidden;
   opacity: 0;
-  transform: translateY(-10px);
-  transition: opacity 0.35s ease 0.15s, transform 0.35s ease 0.15s;
 }
 
-body[data-state="entering"] .envelope__letter-preview {
-  opacity: 1;
+.gift-card__sheen::before {
+  content: "";
+  position: absolute;
+  top: -20%;
+  bottom: -20%;
+  left: 0;
+  width: 42%;
+  background: linear-gradient(90deg, transparent, rgba(255, 246, 214, 0.5), transparent);
+  transform: translateX(-160%) rotate(14deg);
+}
+
+body[data-state="hold"] .gift-card__sheen { opacity: 1; }
+body[data-state="hold"] .gift-card__sheen::before { animation: giftSheen 1.9s ease-in-out 0.15s infinite; }
+
+@keyframes giftSheen {
+  from { transform: translateX(-160%) rotate(14deg); }
+  70%, to { transform: translateX(330%) rotate(14deg); }
+}
+
+.gift-card__open {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  cursor: pointer;
   pointer-events: none;
-  animation: none;
-  transform: translateY(-56%) scale(1.03);
-  transition: transform 0.42s var(--ease-ceremonial);
 }
 
-body[data-state="entering"] .envelope-stage {
+body[data-state="hold"] .gift-card__open { pointer-events: auto; }
+
+.gift-card__cue {
+  position: absolute;
+  right: 0;
+  bottom: 7%;
+  left: 0;
+  font-size: max(0.8em, 12px);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: #FFF1C4;
+  opacity: 0;
+  transition: opacity 0.35s ease;
+}
+
+body[data-state="hold"] .gift-card__cue { opacity: 1; }
+
+/* Bùng sáng khi thiệp mở xong */
+.gift-burst {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 8;
+  width: 150vmax;
+  height: 150vmax;
+  margin: -75vmax 0 0 -75vmax;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 252, 236, 0.95) 0%, rgba(255, 230, 160, 0.72) 16%, rgba(255, 196, 96, 0.28) 36%, rgba(255, 180, 80, 0) 62%);
   opacity: 0;
   pointer-events: none;
-  transition: opacity 0.4s ease 0.12s;
+}
+
+.gift-burst::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  border-radius: 50%;
+  background: repeating-conic-gradient(rgba(255, 244, 206, 0.5) 0deg 5deg, rgba(255, 244, 206, 0) 9deg 20deg, rgba(255, 244, 206, 0.5) 24deg);
+  -webkit-mask-image: radial-gradient(circle, #000 4%, transparent 52%);
+  mask-image: radial-gradient(circle, #000 4%, transparent 52%);
+}
+
+/* Pháo hoa, bụi vàng: js/main.js vẽ lên lớp này rồi tự gỡ */
+.fx-canvas {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 45;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
 }
 
 .envelope-actions {
@@ -1115,18 +1351,6 @@ body[data-state="entering"] .envelope-stage {
 
 .invitation-page {
   width: 100%;
-  animation: pageReveal 0.65s var(--ease-ceremonial) both;
-}
-
-@keyframes pageReveal {
-  from {
-    opacity: 0;
-    transform: translateY(16px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
 }
 
 .band {
@@ -2258,11 +2482,6 @@ body[data-state="entering"] .envelope-stage {
 
   .envelope {
     max-height: 430px;
-  }
-
-  body[data-state="peek"] .envelope,
-  body[data-state="entering"] .envelope {
-    transform: translateY(60px) scale(0.92);
   }
 }
 
