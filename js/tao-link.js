@@ -516,17 +516,18 @@
 
   // Download sample Excel template
   downloadTemplateBtn.addEventListener("click", () => {
-    const cols = ["STT", "Học hàm/ học vị", "Họ và tên", "Chức vị", "Khoa/phòng", "Công ty", "Anh/Chị"];
+    const cols = ["STT", "Học hàm/ học vị", "Họ và tên", "Chức vị", "Khoa/phòng", "Anh/Chị"];
     const sample = [
       cols,
-      [1, "BSCKII.", "Nguyễn Văn A", "Trưởng khoa Khám bệnh", "Khoa Khám bệnh", "", "Anh"],
-      [2, "", "", "", "", "Công ty TNHH Thiết bị Y tế ABC", ""],
-      [3, "Bà", "Trần Thị B", "", "", "Công ty Cổ phần Dược phẩm XYZ", "Chị"]
+      [1, "BSCKII.", "Nguyễn Văn A", "Trưởng khoa Khám bệnh", "Khoa Khám bệnh", "Anh"],
+      [2, "ThS. ĐD.", "Trần Thị B", "Phó trưởng phòng Điều dưỡng", "Phòng Điều dưỡng", "Chị"],
+      [3, "", "Quý Anh/Chị", "Công ty TNHH Thiết bị Y tế ABC", "", ""],
+      [4, "Ông", "Lê Văn C", "Công ty Cổ phần Dược phẩm XYZ", "", "Anh"]
     ];
 
     if (typeof window.XLSX !== "undefined") {
       const ws = window.XLSX.utils.aoa_to_sheet(sample);
-      ws["!cols"] = [6, 16, 24, 28, 24, 40, 10].map((wch) => ({ wch }));
+      ws["!cols"] = [6, 16, 24, 40, 24, 10].map((wch) => ({ wch }));
       const wb = window.XLSX.utils.book_new();
       window.XLSX.utils.book_append_sheet(wb, ws, "DanhSachKhachMoi");
       window.XLSX.writeFile(wb, "Mau-Danh-Sach-Khach-Moi-Tat-Nien-2027.xlsx");
