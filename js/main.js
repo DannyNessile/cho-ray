@@ -121,7 +121,7 @@ const CONFIG = {
   function getUrlContext() {
     try {
       const params = new URLSearchParams(window.location.search);
-      // Link ngắn: Worker ghi tên và chức vụ vào <body data-ten data-chucvu>
+      // Link ngắn: Worker ghi thông tin khách vào <body data-ten data-chucvu data-congty>
       const rawName = params.get("ten") || document.body.dataset.ten;
       const cleanedName = rawName ? rawName.trim().replace(/\s+/g, " ").slice(0, 60) : null;
       const isInvalidName = !cleanedName || /^(null|undefined)$/i.test(cleanedName);
@@ -130,14 +130,19 @@ const CONFIG = {
       const cleanedRole = rawRole ? rawRole.trim().replace(/\s+/g, " ").slice(0, 120) : null;
       const isInvalidRole = !cleanedRole || /^(null|undefined)$/i.test(cleanedRole);
 
+      // Khách của công ty: link có thêm cty, tên người có thể để trống (mời chung)
+      const rawCompany = params.get("cty") || document.body.dataset.congty;
+      const guestCompany = rawCompany ? rawCompany.trim().replace(/\s+/g, " ").slice(0, 150) : null;
+
       const isOrganizer = params.get("btc") === "1" || params.get("admin") === "1";
       return {
         guestName: isInvalidName ? null : cleanedName,
         guestRole: isInvalidRole ? null : cleanedRole,
-        isOrganizer: isOrganizer && isInvalidName
+        guestCompany,
+        isOrganizer: isOrganizer && isInvalidName && !guestCompany
       };
     } catch {
-      return { guestName: null, guestRole: null, isOrganizer: false };
+      return { guestName: null, guestRole: null, guestCompany: null, isOrganizer: false };
     }
   }
 
@@ -161,27 +166,29 @@ const CONFIG = {
     return span;
   }
 
-  function applyGuestContext({ guestName, guestRole, isOrganizer }) {
-    const display = guestName || CONFIG.defaultGuestName;
-    const [title, name] = splitTitle(display);
+  // Người bệnh viện: phong bì và ruột thiệp đều ghi tên, dưới là chức vụ.
+  // Khách công ty: phong bì chỉ ghi tên công ty; ruột ghi tên người (hoặc "Quý Anh/Chị"), dưới là công ty.
+  function applyGuestContext({ guestName, guestRole, guestCompany, isOrganizer }) {
+    const insideName = guestName || (guestCompany ? "Quý Anh/Chị" : CONFIG.defaultGuestName);
+    const insideRole = guestCompany || guestRole;
     guestNameNodes.forEach((node) => {
+      const display = guestCompany && node.closest(".envelope") ? guestCompany : insideName;
+      const [title, name] = splitTitle(display);
       node.textContent = title ? "" : display;
       if (title) node.append(namePart(title), " ", namePart(name));
     });
     guestRoleNodes.forEach((node) => {
-      if (guestRole) {
-        node.textContent = guestRole;
-        node.hidden = false;
-      } else {
-        node.textContent = "";
-        node.hidden = true;
-      }
+      const role = guestCompany && node.closest(".envelope") ? "" : insideRole;
+      node.textContent = role || "";
+      node.hidden = !role;
     });
-    document.body.classList.toggle("has-guest-role", Boolean(guestRole));
-    if (guestName && wishAuthor) {
-      wishAuthor.value = guestName;
-      wishAuthor.defaultValue = guestName;
-      wishAuthor.placeholder = guestName;
+    document.body.classList.toggle("has-guest-role", Boolean(insideRole));
+    // Ô tên trong lời chúc chỉ nhận 60 ký tự: tên công ty dài hơn thì để khách tự ghi
+    const author = guestName || guestCompany;
+    if (author && author.length <= 60 && wishAuthor) {
+      wishAuthor.value = author;
+      wishAuthor.defaultValue = author;
+      wishAuthor.placeholder = author;
     }
     if (linkHelperDrawer) {
       linkHelperDrawer.hidden = !isOrganizer;

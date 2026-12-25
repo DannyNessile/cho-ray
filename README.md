@@ -4,7 +4,7 @@ Phiên bản thiết kế lại theo phong cách **Xanh Navy hoàng gia (`#06234
 
 ## Các trang trong dự án
 1. **`index.html`** — Trang thiệp mời chính thức gửi đến khách mời (hiệu ứng mở phong bì 2 bước, thông tin sự kiện, lịch, đếm ngược, chương trình và khung gửi lời chúc Xuân).
-2. **`tao-link.html`** — Công cụ Ban Tổ Chức nhập danh sách tên khách mời từ file Excel (`.xlsx`, `.xls`, `.csv`) và xuất file Excel kèm đường dẫn cá nhân hóa (`?ten=...`).
+2. **`tao-link.html`** — Công cụ Ban Tổ Chức nhập danh sách tên khách mời từ file Excel (`.xlsx`, `.xls`, `.csv`) và xuất file Excel kèm đường dẫn cá nhân hóa (`?ten=...`). Khách công ty ghi ở cột "Công ty" (`?cty=...`); để trống họ tên thì mời chung "Quý Anh/Chị".
 3. **`loi-chuc.html`** — Trang trình chiếu các thiệp lời chúc Xuân **trôi tự do đa tầng có tương tác vật lý 2D** (phù hợp chiếu màn hình LED / máy chiếu, bấm `F11` toàn màn hình).
 
 ## Kết nối Google Sheets để đồng bộ lời chúc khi up lên GitHub Pages

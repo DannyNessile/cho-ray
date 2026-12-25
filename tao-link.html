@@ -402,6 +402,9 @@
       <p class="subtitle">
         Tải lên file Excel (<code>.xlsx</code>, <code>.xls</code> hoặc <code>.csv</code>) chứa tên khách mời để tự động tạo đường dẫn thiệp cá nhân hóa cho từng người. Khách mời mở link sẽ thấy tên hiển thị trực tiếp trên phong bì và lời mời, không thấy công cụ này.
       </p>
+      <p class="subtitle">
+        <strong>Khách công ty:</strong> ghi tên đầy đủ vào cột <strong>Công ty</strong>. Để trống họ tên thì thiệp ghi "Quý Anh/Chị", có họ tên thì thiệp ghi đúng người đó.
+      </p>
 
       <div class="controls-grid">
         <label class="dropzone" id="dropzone" for="excel-input">
@@ -443,6 +446,10 @@
               </select>
             </div>
             <div class="field">
+              <label for="company-col-select">Cột công ty hoặc khoa/phòng</label>
+              <select id="company-col-select"></select>
+            </div>
+            <div class="field">
               <label for="gender-col-select">Cột giới tính (tuỳ chọn)</label>
               <select id="gender-col-select">
                 <option value="">— Mời chung Anh/Chị —</option>
@@ -470,6 +477,7 @@
             <tr>
               <th style="width: 56px;">STT</th>
               <th>Tên hiển thị trên thiệp</th>
+              <th style="width: 90px;">Nhóm</th>
               <th style="width: 90px;">Xưng hô</th>
               <th>Đường dẫn thiệp mời cá nhân hóa</th>
               <th style="width: 190px;">Thao tác</th>
@@ -477,7 +485,7 @@
           </thead>
           <tbody id="guest-table-body">
             <tr>
-              <td colspan="5" class="empty-state">
+              <td colspan="6" class="empty-state">
                 Chưa có dữ liệu. Hãy tải lên file Excel danh sách khách mời hoặc bấm <strong>Tải file Excel mẫu (.xlsx)</strong> để xem cấu trúc gợi ý.
               </td>
             </tr>
@@ -491,6 +499,6 @@
 
   <!-- SheetJS for client-side .xlsx/.xls/.csv parsing and export -->
   <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
-  <script src="js/tao-link.js"></script>
+  <script src="js/tao-link.js?v=6"></script>
 </body>
 </html>
