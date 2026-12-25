@@ -32,9 +32,10 @@ const address = (name, xh) => XUNG_HO[xh] || (name.match(/^(Anh|Chị) \S+ \S/i)
 
 // Câu chữ trên khung xem trước Zalo: sửa ở đây rồi triển khai lại Worker.
 // Zalo chỉ hiện tiêu đề một hàng (khoảng 50 ký tự) nên không kèm chức vụ, chức vụ đã có trong thiệp.
-// Khách công ty: tiêu đề gửi công ty nên câu mời luôn là "Anh/Chị", kể cả khi thiệp ghi rõ tên người.
+// Khách công ty: có họ tên thì tiêu đề ghi tên người, mời chung thì ghi "Quý Công ty ...";
+// câu mời luôn là "Anh/Chị".
 const previewText = (name, xh, company) => ({
-  title: "Kính gửi " + (company ? "Quý " + company : name),
+  title: "Kính gửi " + (name || "Quý " + company),
   detail: "Phòng Thiết bị y tế trân trọng kính mời " + (company ? "Anh/Chị" : address(name, xh)) + " tham dự buổi Họp mặt Tất niên ngày 08/01/2027."
 });
 
