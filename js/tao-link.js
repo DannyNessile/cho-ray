@@ -11,6 +11,7 @@
   const prefixColSelect = document.getElementById("prefix-col-select");
   const nameColSelect = document.getElementById("name-col-select");
   const roleColSelect = document.getElementById("role-col-select");
+  const companyColSelect = document.getElementById("company-col-select");
   const genderColSelect = document.getElementById("gender-col-select");
   const downloadTemplateBtn = document.getElementById("download-template-btn");
   const keyInput = document.getElementById("key-input");
@@ -24,6 +25,7 @@
   let rawRows = [];
   let headers = [];
   let generatedGuests = [];
+  let skippedRows = 0;
   let toastTimer = null;
 
   // Link gửi khách đi qua Cloudflare Worker (cloudflare/khung-ten.js) để khung xem trước trên Zalo hiện tên người nhận
@@ -90,20 +92,67 @@
     return prefix ? (prefix[1] === "anh" ? "anh" : "chi") : "";
   }
 
-  function buildGuestUrl(displayName, displayRole, xungho) {
+  // Hai nhóm khách: người bệnh viện và công ty. Là khách công ty khi cột "Công ty" có chữ, hoặc cột khoa/phòng
+  // hay cột tên bắt đầu bằng "Công ty...". Không ghi tên người, hoặc ghi "Anh/Chị", thì thiệp mời chung "Quý Anh/Chị".
+  const COMPANY_START = /^(quý\s+)?((tổng\s+)?công\s*ty|c\.?ty|tập\s*đoàn|chi\s*nhánh|văn\s*phòng\s*đại\s*diện|vpđd|doanh\s*nghiệp)(?=[\s.:]|$)/i;
+  const COMPANY_HEADER = /(công\s*ty|doanh\s*nghiệp|company)/i;
+  const UNIT_HEADER = /(công\s*ty|doanh\s*nghiệp|company|khoa|phòng|đơn\s*vị)/i;
+  const NOT_COMPANY = /^(bệnh\s*viện|bv\.?)\s*chợ\s*rẫy|^(khoa|phòng)\s(?!khám)/i;
+  const OTHER_ORG = /^(viện|bệnh\s*viện|trung\s*tâm|trường|sở|hội|hiệp\s*hội|liên\s*danh|ngân\s*hàng|văn\s*phòng|cửa\s*hàng|nhà\s)/i;
+  const GENERIC_NAME = /^(kính\s*mời\s*)?(quý\s*)?(anh\s*[\/,&-]?\s*(và\s*)?chị|anh|chị|công\s*ty|khách(\s*mời|\s*hàng)?|đối\s*tác|đại\s*diện|vị)?$/i;
+
+  const tidy = (value) => String(value ?? "").normalize("NFC").replace(/\s+/g, " ").trim();
+
+  // Tên công ty đầy đủ để ghi lên thiệp: "Quý Cty TNHH A" -> "Công ty TNHH A", "TNHH A" -> "Công ty TNHH A"
+  function companyName(raw) {
+    const name = raw.replace(/^quý\s+/i, "").replace(/^c\.?ty\.?\s+/i, "Công ty ");
+    return (COMPANY_START.test(name) || OTHER_ORG.test(name) ? name : `Công ty ${name}`).slice(0, 150);
+  }
+
+  // Cột gộp "Khoa/phòng/Công ty" thì phải xem từng ô, không coi mọi ô là công ty
+  const isCompanyColumn = (header) => COMPANY_HEADER.test(header) && !/(khoa|phòng)/i.test(header);
+
+  function readGuest(row, cols) {
+    let name = tidy(row[cols.name]);
+    // Ngoài cột đã chọn, xem cả các cột "Công ty", "Khoa/phòng" khác của dòng đó
+    const unitCols = cols.company ? [cols.company, ...Object.keys(row).filter((c) => UNIT_HEADER.test(c))] : [];
+    const companyCol = unitCols.find((c) => {
+      const unit = tidy(row[c]);
+      return unit && (COMPANY_START.test(unit) || (isCompanyColumn(c) && !NOT_COMPANY.test(unit)));
+    });
+    let company = "";
+    if (companyCol) {
+      company = companyName(tidy(row[companyCol]));
+    } else if (COMPANY_START.test(name) && !GENERIC_NAME.test(name)) {
+      company = companyName(name);
+      name = "";
+    }
+    if (company && GENERIC_NAME.test(name)) name = "";
+    if (!name && !company) return null;
+
+    // "TS.BSCKII." -> "TS. BSCKII."
+    const prefix = tidy(row[cols.prefix]).replace(/\.(?=[^\s.])/g, ". ");
+    const displayName = name ? (prefix ? `${prefix} ${name}` : name).slice(0, 60) : "";
+    return {
+      row,
+      displayName,
+      displayRole: company ? "" : tidy(row[cols.role]).slice(0, 120),
+      company,
+      xungho: company ? "" : getXungHo(tidy(row[cols.gender]), displayName)
+    };
+  }
+
+  function buildGuestUrl({ displayName, displayRole, xungho, company }) {
     const rawBase = (baseUrlInput.value || getDefaultBaseUrl()).trim();
     const cleanBase = rawBase.split("?")[0].split("#")[0];
-    let url = `${cleanBase}?ten=${encodeURIComponent(displayName)}`;
-    if (displayRole) {
-      url += `&chucvu=${encodeURIComponent(displayRole)}`;
-    }
-    if (xungho) url += `&xh=${xungho}`;
-    return url;
+    const parts = Object.entries({ ten: displayName, chucvu: displayRole, cty: company, xh: xungho });
+    return `${cleanBase}?${parts.filter(([, v]) => v).map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join("&")}`;
   }
 
   // Tin nhắn kèm tên người nhận, để nhìn vào là biết chuyển tiếp cho ai
-  function buildGuestMessage({ displayName, displayRole, url }) {
-    return `Kính gửi: ${displayName}${displayRole ? ` - ${displayRole}` : ""}\n${url}`;
+  function buildGuestMessage({ displayName, displayRole, company, url }) {
+    const to = company ? [`Quý ${company}`, displayName] : [displayName, displayRole];
+    return `Kính gửi: ${to.filter(Boolean).join(" - ")}\n${url}`;
   }
 
   // Đổi link dài (?ten=...) thành link ngắn /nguyen-van-a, lưu trên Worker (cloudflare/khung-ten.js)
@@ -122,7 +171,7 @@
       const res = await fetch(new URL("/api/links", base), {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
-        body: JSON.stringify({ guests: batch.map((g) => ({ ten: g.displayName, chucvu: g.displayRole, xungho: g.xungho })) })
+        body: JSON.stringify({ guests: batch.map((g) => ({ ten: g.displayName, chucvu: g.displayRole, xungho: g.xungho, congty: g.company })) })
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok || !Array.isArray(data.slugs) || data.slugs.length !== batch.length) {
@@ -187,30 +236,58 @@
     });
   }
 
+  // Cột không có tiêu đề (Excel hay gặp): toàn Anh/Chị, Nam/Nữ thì là cột xưng hô, trống thì bỏ
+  function fixHeaders(rows) {
+    const unnamed = Object.keys(rows[0] || {}).filter((key) => /^(__EMPTY(_\d+)?|Cột \d+)$/.test(key));
+    for (const key of unnamed) {
+      const values = rows.map((row) => tidy(row[key])).filter(Boolean);
+      const isGender = values.length > 0 && values.every((v) => /^(anh|chị|ông|bà|cô|nam|nữ|anh\s*\/\s*chị)$/i.test(v));
+      if (values.length && !isGender) continue;
+      rows.forEach((row) => {
+        if (isGender && !("Anh/Chị" in row)) row["Anh/Chị"] = row[key];
+        delete row[key];
+      });
+    }
+    return rows;
+  }
+
+  function useRows(rows, fileName) {
+    rawRows = rows;
+    headers = [...new Set(rows.flatMap((row) => Object.keys(row)))];
+    detectColumns(headers);
+    rebuildTable();
+    showToast(`Đã đọc ${generatedGuests.length} khách mời từ ${fileName}`);
+  }
+
+  // Đoán cột theo tiêu đề; cột nào không có thì để trống
+  function findColumns(cols) {
+    const lower = cols.map((c) => c.normalize("NFC").toLowerCase());
+    const find = (pattern, ...used) => lower.findIndex((c, idx) => !used.includes(idx) && pattern.test(c));
+    let company = find(COMPANY_HEADER);
+    if (company === -1) company = find(UNIT_HEADER);
+    let name = find(/(họ\s*và\s*tên|họ\s*tên|tên\s*khách|khách\s*mời|full\s*name|name|tên)/, company);
+    // Danh sách chỉ có tên công ty thì để trống cột tên người
+    if (name === -1 && company === -1) name = 0;
+    const prefix = find(/(danh\s*xưng|học\s*hàm|học\s*vị|xưng\s*hô|title|prefix)/, name);
+    const role = find(/(chức\s*vị|chức\s*vụ|chức\s*danh|vị\s*trí|đơn\s*vị|role|position)/, name, prefix);
+    const gender = find(/(giới\s*tính|phái|gender|sex|anh\s*\/\s*chị)/);
+    const at = (idx) => cols[idx] || "";
+    return { prefix: at(prefix), name: at(name), role: at(role), company: at(company), gender: at(gender) };
+  }
+
   function detectColumns(cols) {
-    const lower = cols.map((c) => c.toLowerCase());
-    let nameIdx = lower.findIndex((c) => /(họ\s*và\s*tên|họ\s*tên|tên\s*khách|khách\s*mời|full\s*name|name|tên)/.test(c));
-    if (nameIdx === -1) nameIdx = 0;
-
-    const prefixIdx = lower.findIndex(
-      (c, idx) => idx !== nameIdx && /(danh\s*xưng|học\s*hàm|học\s*vị|xưng\s*hô|title|prefix)/.test(c)
-    );
-
-    const roleIdx = lower.findIndex(
-      (c, idx) => idx !== nameIdx && idx !== prefixIdx && /(chức\s*vị|chức\s*vụ|chức\s*danh|vị\s*trí|đơn\s*vị|role|position)/.test(c)
-    );
-
-    const genderIdx = lower.findIndex((c) => /(giới\s*tính|phái|gender|sex|anh\s*\/\s*chị)/.test(c));
-
+    const found = findColumns(cols);
     genderColSelect.innerHTML = '<option value="">— Mời chung Anh/Chị —</option>';
     prefixColSelect.innerHTML = '<option value="">— Không ghép —</option>';
-    nameColSelect.innerHTML = "";
+    nameColSelect.innerHTML = '<option value="">— Không có, mời chung —</option>';
+    companyColSelect.innerHTML = '<option value="">— Không có khách công ty —</option>';
     if (roleColSelect) {
       roleColSelect.innerHTML = '<option value="">— Không hiển thị —</option>';
     }
 
     cols.forEach((col) => {
       genderColSelect.appendChild(new Option(col, col));
+      companyColSelect.appendChild(new Option(col, col));
 
       const optP = document.createElement("option");
       optP.value = col;
@@ -230,39 +307,38 @@
       }
     });
 
-    nameColSelect.value = cols[nameIdx] || "";
-    prefixColSelect.value = prefixIdx >= 0 ? cols[prefixIdx] : "";
-    if (roleColSelect) {
-      roleColSelect.value = roleIdx >= 0 ? cols[roleIdx] : "";
-    }
-    genderColSelect.value = genderIdx >= 0 ? cols[genderIdx] : "";
+    nameColSelect.value = found.name;
+    prefixColSelect.value = found.prefix;
+    if (roleColSelect) roleColSelect.value = found.role;
+    companyColSelect.value = found.company;
+    genderColSelect.value = found.gender;
     colSelectors.hidden = false;
   }
 
   function rebuildTable() {
-    const nameCol = nameColSelect.value;
-    const prefixCol = prefixColSelect.value;
-    const roleCol = roleColSelect ? roleColSelect.value : "";
-    const genderCol = genderColSelect.value;
-
+    const cols = {
+      prefix: prefixColSelect.value,
+      name: nameColSelect.value,
+      role: roleColSelect ? roleColSelect.value : "",
+      company: companyColSelect.value,
+      gender: genderColSelect.value
+    };
     generatedGuests = [];
-    rawRows.forEach((row) => {
-      const rawName = String(row[nameCol] ?? "").trim();
-      if (!rawName) return;
-      const rawPrefix = prefixCol ? String(row[prefixCol] ?? "").trim() : "";
-      const rawRole = roleCol ? String(row[roleCol] ?? "").trim() : "";
-      const displayName = (rawPrefix ? `${rawPrefix} ${rawName}` : rawName).replace(/\s+/g, " ").slice(0, 60);
-      const displayRole = rawRole.replace(/\s+/g, " ").slice(0, 120);
-      const xungho = getXungHo(genderCol ? String(row[genderCol] ?? "") : "", displayName);
-      const url = buildGuestUrl(displayName, displayRole, xungho);
-      generatedGuests.push({ row, displayName, displayRole, xungho, url });
-    });
+    skippedRows = 0;
+    for (const row of rawRows) {
+      const guest = readGuest(row, cols);
+      if (guest) generatedGuests.push({ ...guest, url: buildGuestUrl(guest) });
+      else if ([cols.prefix, cols.role, cols.company].some((c) => tidy(row[c]))) skippedRows++;
+    }
 
     renderTable();
   }
 
   function renderTable() {
-    guestCountEl.textContent = `${generatedGuests.length} khách mời`;
+    const companies = generatedGuests.filter((g) => g.company).length;
+    guestCountEl.textContent =
+      `${generatedGuests.length} khách mời: ${generatedGuests.length - companies} bệnh viện, ${companies} công ty` +
+      (skippedRows ? ` (bỏ qua ${skippedRows} dòng thiếu tên)` : "");
     shortenBtn.disabled = generatedGuests.length === 0;
     copyAllBtn.disabled = generatedGuests.length === 0;
     exportExcelBtn.disabled = generatedGuests.length === 0;
@@ -270,7 +346,7 @@
     tableBody.innerHTML = "";
     if (!generatedGuests.length) {
       const tr = document.createElement("tr");
-      tr.innerHTML = '<td colspan="5" class="empty-state">Không tìm thấy tên khách mời nào trong cột đã chọn.</td>';
+      tr.innerHTML = '<td colspan="6" class="empty-state">Không tìm thấy tên khách mời nào trong cột đã chọn.</td>';
       tableBody.appendChild(tr);
       return;
     }
@@ -283,16 +359,20 @@
 
       const tdName = document.createElement("td");
       const strong = document.createElement("strong");
-      strong.textContent = item.displayName;
+      strong.textContent = item.displayName || "Quý Anh/Chị";
       tdName.appendChild(strong);
-      if (item.displayRole) {
+      const line2 = item.company || item.displayRole;
+      if (line2) {
         const br = document.createElement("br");
         const sub = document.createElement("small");
         sub.style.color = "#6A443E";
-        sub.textContent = item.displayRole;
+        sub.textContent = line2;
         tdName.appendChild(br);
         tdName.appendChild(sub);
       }
+
+      const tdGroup = document.createElement("td");
+      tdGroup.textContent = item.company ? "Công ty" : "Bệnh viện";
 
       const tdXungHo = document.createElement("td");
       tdXungHo.textContent = XUNG_HO[item.xungho];
@@ -312,7 +392,7 @@
       copyBtn.addEventListener("click", async () => {
         // Chỉ chép link: khung xem trước trên Zalo đã có sẵn "Kính gửi ..."
         const ok = await copyText(item.url);
-        showToast(ok ? `Đã sao chép link mời của ${item.displayName}` : "Không thể sao chép tự động.");
+        showToast(ok ? `Đã sao chép link mời của ${item.displayName || item.company}` : "Không thể sao chép tự động.");
       });
 
       const previewLink = document.createElement("a");
@@ -336,6 +416,7 @@
 
       tr.appendChild(tdIdx);
       tr.appendChild(tdName);
+      tr.appendChild(tdGroup);
       tr.appendChild(tdXungHo);
       tr.appendChild(tdUrl);
       tr.appendChild(tdActions);
@@ -352,15 +433,12 @@
       if (ext === "csv") {
         const reader = new FileReader();
         reader.onload = (e) => {
-          rawRows = parseCsvFallback(String(e.target.result || ""));
-          if (!rawRows.length) {
+          const rows = fixHeaders(parseCsvFallback(String(e.target.result || "").replace(/^\uFEFF/, "")));
+          if (!rows.length) {
             showToast("File CSV trống hoặc không hợp lệ.");
             return;
           }
-          headers = Object.keys(rawRows[0]);
-          detectColumns(headers);
-          rebuildTable();
-          showToast(`Đã đọc ${generatedGuests.length} khách mời từ ${file.name}`);
+          useRows(rows, file.name);
         };
         reader.readAsText(file, "utf-8");
       } else {
@@ -374,18 +452,28 @@
       try {
         const data = new Uint8Array(e.target.result);
         const wb = window.XLSX.read(data, { type: "array" });
-        const firstSheet = wb.SheetNames[0];
-        const ws = wb.Sheets[firstSheet];
-        const json = window.XLSX.utils.sheet_to_json(ws, { defval: "" });
-        if (!json.length) {
-          showToast("Sheet đầu tiên không có dữ liệu khách mời.");
+        // Đọc sheet đầu tiên và mọi sheet đang hiện có cột họ tên hoặc công ty (ví dụ tách "Bệnh viện", "Công ty")
+        const sheets = wb.SheetNames.flatMap((sheet, i) => {
+          if (i > 0 && wb.Workbook?.Sheets?.[i]?.Hidden) return [];
+          const json = fixHeaders(window.XLSX.utils.sheet_to_json(wb.Sheets[sheet], { defval: "" }));
+          const isGuestList = Object.keys(json[0] || {}).some((c) => COMPANY_HEADER.test(c) || /(họ\s*và\s*tên|họ\s*tên)/i.test(c));
+          return i === 0 || isGuestList ? [json] : [];
+        });
+        // Tiêu đề các sheet có thể khác nhau ("Học hàm/ học vị", "Danh xưng"): quy về tên cột của sheet đầu
+        const main = findColumns(Object.keys(sheets[0][0] || {}));
+        const rows = sheets.flatMap((json, i) => {
+          if (i === 0 || !json.length || !sheets[0].length) return json;
+          const own = findColumns(Object.keys(json[0]));
+          const rename = Object.fromEntries(
+            ["prefix", "name", "role", "gender"].filter((k) => own[k] && main[k]).map((k) => [own[k], main[k]])
+          );
+          return json.map((row) => Object.fromEntries(Object.entries(row).map(([key, value]) => [rename[key] || key, value])));
+        });
+        if (!rows.length) {
+          showToast("File không có dữ liệu khách mời.");
           return;
         }
-        rawRows = json;
-        headers = Object.keys(json[0]);
-        detectColumns(headers);
-        rebuildTable();
-        showToast(`Đã nhập ${generatedGuests.length} khách mời từ ${file.name}`);
+        useRows(rows, file.name);
       } catch (err) {
         console.error(err);
         showToast("Không thể đọc file Excel này. Vui lòng kiểm tra lại định dạng.");
@@ -423,19 +511,22 @@
   nameColSelect.addEventListener("change", rebuildTable);
   prefixColSelect.addEventListener("change", rebuildTable);
   roleColSelect?.addEventListener("change", rebuildTable);
+  companyColSelect.addEventListener("change", rebuildTable);
   genderColSelect.addEventListener("change", rebuildTable);
 
   // Download sample Excel template
   downloadTemplateBtn.addEventListener("click", () => {
-    const sampleRows = [
-      { "Danh xưng": "BSCK2.", "Họ và tên": "Phạm Thanh Việt", "Giới tính": "Nam", "Chức vị": "Giám đốc Bệnh viện" },
-      { "Danh xưng": "ThS. KS.", "Họ và tên": "Trần Thị B", "Giới tính": "Nữ", "Chức vị": "Phòng Thiết Bị Y Tế" },
-      { "Danh xưng": "Anh", "Họ và tên": "Lê Minh C", "Giới tính": "Nam", "Chức vị": "Đối tác Thiết bị Y tế" }
+    const cols = ["STT", "Học hàm/ học vị", "Họ và tên", "Chức vị", "Khoa/phòng", "Công ty", "Anh/Chị"];
+    const sample = [
+      cols,
+      [1, "BSCKII.", "Nguyễn Văn A", "Trưởng khoa Khám bệnh", "Khoa Khám bệnh", "", "Anh"],
+      [2, "", "", "", "", "Công ty TNHH Thiết bị Y tế ABC", ""],
+      [3, "Bà", "Trần Thị B", "", "", "Công ty Cổ phần Dược phẩm XYZ", "Chị"]
     ];
 
     if (typeof window.XLSX !== "undefined") {
-      const ws = window.XLSX.utils.json_to_sheet(sampleRows);
-      ws["!cols"] = [{ wch: 14 }, { wch: 24 }, { wch: 10 }, { wch: 26 }];
+      const ws = window.XLSX.utils.aoa_to_sheet(sample);
+      ws["!cols"] = [6, 16, 24, 28, 24, 40, 10].map((wch) => ({ wch }));
       const wb = window.XLSX.utils.book_new();
       window.XLSX.utils.book_append_sheet(wb, ws, "DanhSachKhachMoi");
       window.XLSX.writeFile(wb, "Mau-Danh-Sach-Khach-Moi-Tat-Nien-2027.xlsx");
@@ -444,7 +535,7 @@
     }
 
     // CSV fallback if offline
-    const csv = "Danh xưng,Họ và tên,Giới tính,Đơn vị\nTS. BS.,Nguyễn Văn A,Nam,Ban Giám đốc\nThS. KS.,Trần Thị B,Nữ,Phòng Thiết Bị Y Tế\n";
+    const csv = sample.map((r) => r.join(",")).join("\n");
     const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
@@ -467,7 +558,8 @@
     const outRows = generatedGuests.map((g, i) => ({
       STT: i + 1,
       ...g.row,
-      "Tên hiển thị trên thiệp": g.displayName,
+      "Nhóm khách": g.company ? "Công ty" : "Bệnh viện",
+      "Tên hiển thị trên thiệp": g.displayName || "Quý Anh/Chị",
       "Xưng hô": XUNG_HO[g.xungho],
       "Link thiệp mời": g.url,
       "Tin nhắn gửi khách": buildGuestMessage(g)

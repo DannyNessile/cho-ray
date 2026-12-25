@@ -3,8 +3,9 @@
  * khung xem trước của Zalo/Facebook (thẻ og:*). Trang gốc lỗi thì chuyển thẳng sang GitHub Pages.
  *
  * Hai loại link, cùng chạy song song:
- *   /nguyen-van-a              link ngắn: tên và chức vụ nằm trong D1 (biến DB, bảng cloudflare/bang-link.sql)
+ *   /nguyen-van-a              link ngắn: thông tin khách nằm trong D1 (biến DB, bảng cloudflare/bang-link.sql)
  *   /?ten=...&chucvu=...&xh=... link dài, không lưu gì (xh=anh hoặc chi, có thể thiếu)
+ * Khách của công ty có thêm cty=tên công ty đầy đủ; mời chung cả công ty thì không có ten.
  * tao-link.html tạo link ngắn qua POST /api/links, kèm mã ban tổ chức (secret LINK_KEY).
  */
 const ORIGIN = "https://dannynessile.github.io/cho-ray/";
@@ -31,9 +32,10 @@ const address = (name, xh) => XUNG_HO[xh] || (name.match(/^(Anh|Chị) \S+ \S/i)
 
 // Câu chữ trên khung xem trước Zalo: sửa ở đây rồi triển khai lại Worker.
 // Zalo chỉ hiện tiêu đề một hàng (khoảng 50 ký tự) nên không kèm chức vụ, chức vụ đã có trong thiệp.
-const previewText = (name, xh) => ({
-  title: "Kính gửi " + name,
-  detail: "Phòng Thiết bị y tế trân trọng kính mời " + address(name, xh) + " tham dự buổi Họp mặt Tất niên ngày 08/01/2027."
+// Khách công ty: tiêu đề gửi công ty nên câu mời luôn là "Anh/Chị", kể cả khi thiệp ghi rõ tên người.
+const previewText = (name, xh, company) => ({
+  title: "Kính gửi " + (company ? "Quý " + company : name),
+  detail: "Phòng Thiết bị y tế trân trọng kính mời " + (company ? "Anh/Chị" : address(name, xh)) + " tham dự buổi Họp mặt Tất niên ngày 08/01/2027."
 });
 
 const SLUG_PATH = /^\/([a-z0-9-]{1,80})$/;
@@ -61,7 +63,7 @@ async function sameKey(given, expected) {
   return crypto.subtle.timingSafeEqual(a, b);
 }
 
-// Cùng tên và chức vụ thì trả lại link cũ; trùng tên nhưng khác chức vụ thì thêm -2, -3...
+// Cùng tên, chức vụ và công ty thì trả lại link cũ; trùng tên nhưng khác phần còn lại thì thêm -2, -3...
 // Link đã tạo không bị đổi nội dung, chỉ được điền thêm xưng hô nếu trước đó còn trống.
 async function createLinks(request, env) {
   if (request.method === "OPTIONS") return json(200, {});
@@ -75,7 +77,7 @@ async function createLinks(request, env) {
   const guests = body && Array.isArray(body.guests) ? body.guests : [];
   if (!guests.length || guests.length > MAX_GUESTS) return json(400, { error: `Cần từ 1 đến ${MAX_GUESTS} khách.` });
 
-  const { results } = await env.DB.prepare("SELECT slug, ten, chucvu, xungho FROM links").all();
+  const { results } = await env.DB.prepare("SELECT slug, ten, chucvu, xungho, congty FROM links").all();
   const taken = new Map(results.map((r) => [r.slug, r]));
   const added = [];
   const filled = [];
@@ -84,16 +86,17 @@ async function createLinks(request, env) {
     const ten = clean(String((guest && guest.ten) || ""), 60);
     const chucvu = clean(String((guest && guest.chucvu) || ""), 120);
     const xungho = cleanXh(guest && guest.xungho);
-    if (!ten) return json(400, { error: "Có khách thiếu tên." });
-    const base = toSlug(ten);
+    const congty = clean(String((guest && guest.congty) || ""), 150);
+    if (!ten && !congty) return json(400, { error: "Có khách thiếu tên." });
+    const base = toSlug(ten || congty);
     let slug = base;
     for (let n = 2; taken.has(slug); n++) {
       const row = taken.get(slug);
-      if (row.ten === ten && row.chucvu === chucvu && (!row.xungho || !xungho || row.xungho === xungho)) break;
+      if (row.ten === ten && row.chucvu === chucvu && row.congty === congty && (!row.xungho || !xungho || row.xungho === xungho)) break;
       slug = `${base}-${n}`;
     }
     if (!taken.has(slug)) {
-      const row = { ten, chucvu, xungho };
+      const row = { ten, chucvu, xungho, congty };
       taken.set(slug, row);
       added.push([slug, row]);
     } else if (xungho && !taken.get(slug).xungho) {
@@ -107,8 +110,8 @@ async function createLinks(request, env) {
     try {
       await env.DB.batch([
         env.DB.prepare(
-          "INSERT INTO links (slug, ten, chucvu, xungho) " +
-          "SELECT value->>0, value->>'$[1].ten', value->>'$[1].chucvu', value->>'$[1].xungho' FROM json_each(?1)"
+          "INSERT INTO links (slug, ten, chucvu, xungho, congty) " +
+          "SELECT value->>0, value->>'$[1].ten', value->>'$[1].chucvu', value->>'$[1].xungho', value->>'$[1].congty' FROM json_each(?1)"
         ).bind(JSON.stringify(added)),
         env.DB.prepare(
           "UPDATE links SET xungho = (SELECT value->>1 FROM json_each(?1) WHERE value->>0 = links.slug) " +
@@ -147,19 +150,22 @@ export default {
     let guest = {
       ten: url.searchParams.get("ten"),
       chucvu: url.searchParams.get("chucvu") || url.searchParams.get("chucvi") || url.searchParams.get("cv"),
-      xungho: url.searchParams.get("xh")
+      xungho: url.searchParams.get("xh"),
+      congty: url.searchParams.get("cty")
     };
     if (slug) {
       // Không tìm thấy hoặc D1 lỗi: vẫn mở thiệp chung, không để khách gặp trang lỗi
-      guest = (env.DB && (await env.DB.prepare("SELECT ten, chucvu, xungho FROM links WHERE slug = ?1").bind(slug).first().catch(() => null))) || {};
+      guest = (env.DB && (await env.DB.prepare("SELECT ten, chucvu, xungho, congty FROM links WHERE slug = ?1").bind(slug).first().catch(() => null))) || {};
     }
     const name = clean(guest.ten, 60);
     const role = clean(guest.chucvu, 120);
     const xh = cleanXh(guest.xungho);
+    const company = clean(guest.congty, 150);
 
     const originUrl = new URL(ORIGIN);
     if (name) originUrl.searchParams.set("ten", name);
     if (role) originUrl.searchParams.set("chucvu", role);
+    if (company) originUrl.searchParams.set("cty", company);
     const originCard = Response.redirect(originUrl.href, 302);
 
     let page;
@@ -175,13 +181,14 @@ export default {
       .on("link[href]", toOrigin("href"))
       .on('meta[property="og:url"]', setContent(url.href));
 
-    if (name) {
-      const { title, detail } = previewText(name, xh);
+    if (name || company) {
+      const { title, detail } = previewText(name, xh, company);
       rewriter
         .on("body", {
           element(el) {
-            el.setAttribute("data-ten", name);
+            if (name) el.setAttribute("data-ten", name);
             if (role) el.setAttribute("data-chucvu", role);
+            if (company) el.setAttribute("data-congty", company);
           }
         })
         .on("title", {
