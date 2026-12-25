@@ -35,7 +35,9 @@ const address = (name, xh) => XUNG_HO[xh] || (name.match(/^(Anh|Chị) \S+ \S/i)
 // Khách công ty: có họ tên thì tiêu đề ghi tên người, mời chung thì ghi "Quý Công ty ...";
 // câu mời luôn là "Anh/Chị".
 // Tên công ty dài quá một hàng thì viết gọn riêng ở tiêu đề này, trong thiệp vẫn ghi đủ.
-const TITLE_MAX = 50;
+// Chữ in hoa rộng hơn chữ thường nên ước theo bề ngang, không đếm số ký tự.
+const TITLE_MAX = 53;
+const titleWidth = (text) => [...text].reduce((sum, ch) => sum + (ch === ch.toLowerCase() ? 1 : 1.35), 0);
 const SHORT_WORDS = [
   [/trách nhiệm hữu hạn/gi, "TNHH"],
   [/cổ phần/gi, "CP"],
@@ -43,9 +45,32 @@ const SHORT_WORDS = [
   [/trang thiết bị y tế/gi, "TTBYT"],
   [/thiết bị y tế/gi, "TBYT"]
 ];
+// Vẫn còn dài thì gọn thêm từng cụm theo thứ tự này, vừa một hàng là dừng
+const SHORTER_WORDS = [
+  [/khoa học kỹ thuật/gi, "KHKT"],
+  [/vật tư y tế/gi, "VTYT"],
+  [/ và /gi, " & "],
+  [/dịch vụ/gi, "DV"],
+  [/TM - DV/g, "TM-DV"],
+  [/sản xuất/gi, "SX"],
+  [/việt nam/gi, "VN"],
+  [/kỹ thuật/gi, "KT"],
+  [/công nghệ/gi, "CN"],
+  [/(dược) phẩm/gi, "$1"],
+  [/thiết bị/gi, "TB"],
+  [/môi trường/gi, "MT"],
+  [/công ty/gi, "CTY"],
+  [/tư vấn/gi, "TV"]
+];
 const companyTitle = (company) => {
-  const full = "Kính gửi Quý " + company.normalize("NFC");
-  return full.length <= TITLE_MAX ? full : SHORT_WORDS.reduce((text, [words, short]) => text.replace(words, short), full);
+  let title = "Kính gửi Quý " + company.normalize("NFC");
+  if (titleWidth(title) <= TITLE_MAX) return title;
+  for (const [words, short] of SHORT_WORDS) title = title.replace(words, short);
+  for (const [words, short] of SHORTER_WORDS) {
+    if (titleWidth(title) <= TITLE_MAX) break;
+    title = title.replace(words, short);
+  }
+  return title;
 };
 const previewText = (name, xh, company) => ({
   title: name ? "Kính gửi " + name : companyTitle(company),
