@@ -93,8 +93,8 @@
   }
 
   // Hai nhóm khách: người bệnh viện và công ty. Là khách công ty khi cột "Công ty" có chữ, hoặc cột khoa/phòng,
-  // chức vị hay cột tên bắt đầu bằng "Công ty...". Không ghi tên người, hoặc ghi "Anh/Chị", thì thiệp mời chung "Quý Anh/Chị".
-  const COMPANY_START = /^(quý\s+)?((tổng\s+)?công\s*ty|c\.?ty|tập\s*đoàn|chi\s*nhánh|văn\s*phòng\s*đại\s*diện|vpđd|doanh\s*nghiệp)(?=[\s.:]|$)/i;
+  // chức vị hay cột tên bắt đầu bằng "Công ty...", "Đại diện hãng...". Không ghi tên người, hoặc ghi "Anh/Chị", thì thiệp mời chung "Quý Anh/Chị".
+  const COMPANY_START = /^(quý\s+)?((tổng\s+)?công\s*ty|c\.?ty|tập\s*đoàn|chi\s*nhánh|(đại\s*diện\s+)?hãng|đại\s*diện\s+công\s*ty|văn\s*phòng\s*đại\s*diện|vpđd|doanh\s*nghiệp)(?=[\s.:]|$)/i;
   const COMPANY_HEADER = /(công\s*ty|doanh\s*nghiệp|company)/i;
   const UNIT_HEADER = /(công\s*ty|doanh\s*nghiệp|company|khoa|phòng|đơn\s*vị)/i;
   const NOT_COMPANY = /^(bệnh\s*viện|bv\.?)\s*chợ\s*rẫy|^(khoa|phòng)\s(?!khám)/i;

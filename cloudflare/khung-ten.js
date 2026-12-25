@@ -34,8 +34,21 @@ const address = (name, xh) => XUNG_HO[xh] || (name.match(/^(Anh|Chị) \S+ \S/i)
 // Zalo chỉ hiện tiêu đề một hàng (khoảng 50 ký tự) nên không kèm chức vụ, chức vụ đã có trong thiệp.
 // Khách công ty: có họ tên thì tiêu đề ghi tên người, mời chung thì ghi "Quý Công ty ...";
 // câu mời luôn là "Anh/Chị".
+// Tên công ty dài quá một hàng thì viết gọn riêng ở tiêu đề này, trong thiệp vẫn ghi đủ.
+const TITLE_MAX = 50;
+const SHORT_WORDS = [
+  [/trách nhiệm hữu hạn/gi, "TNHH"],
+  [/cổ phần/gi, "CP"],
+  [/thương mại/gi, "TM"],
+  [/trang thiết bị y tế/gi, "TTBYT"],
+  [/thiết bị y tế/gi, "TBYT"]
+];
+const companyTitle = (company) => {
+  const full = "Kính gửi Quý " + company.normalize("NFC");
+  return full.length <= TITLE_MAX ? full : SHORT_WORDS.reduce((text, [words, short]) => text.replace(words, short), full);
+};
 const previewText = (name, xh, company) => ({
-  title: "Kính gửi " + (name || "Quý " + company),
+  title: name ? "Kính gửi " + name : companyTitle(company),
   detail: "Phòng Thiết bị y tế trân trọng kính mời " + (company ? "Anh/Chị" : address(name, xh)) + " tham dự buổi Họp mặt Tất niên ngày 08/01/2027."
 });
 
