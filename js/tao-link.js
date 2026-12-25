@@ -92,8 +92,8 @@
     return prefix ? (prefix[1] === "anh" ? "anh" : "chi") : "";
   }
 
-  // Hai nhóm khách: người bệnh viện và công ty. Là khách công ty khi cột "Công ty" có chữ, hoặc cột khoa/phòng
-  // hay cột tên bắt đầu bằng "Công ty...". Không ghi tên người, hoặc ghi "Anh/Chị", thì thiệp mời chung "Quý Anh/Chị".
+  // Hai nhóm khách: người bệnh viện và công ty. Là khách công ty khi cột "Công ty" có chữ, hoặc cột khoa/phòng,
+  // chức vị hay cột tên bắt đầu bằng "Công ty...". Không ghi tên người, hoặc ghi "Anh/Chị", thì thiệp mời chung "Quý Anh/Chị".
   const COMPANY_START = /^(quý\s+)?((tổng\s+)?công\s*ty|c\.?ty|tập\s*đoàn|chi\s*nhánh|văn\s*phòng\s*đại\s*diện|vpđd|doanh\s*nghiệp)(?=[\s.:]|$)/i;
   const COMPANY_HEADER = /(công\s*ty|doanh\s*nghiệp|company)/i;
   const UNIT_HEADER = /(công\s*ty|doanh\s*nghiệp|company|khoa|phòng|đơn\s*vị)/i;
@@ -114,8 +114,8 @@
 
   function readGuest(row, cols) {
     let name = tidy(row[cols.name]);
-    // Ngoài cột đã chọn, xem cả các cột "Công ty", "Khoa/phòng" khác của dòng đó
-    const unitCols = cols.company ? [cols.company, ...Object.keys(row).filter((c) => UNIT_HEADER.test(c))] : [];
+    // Ngoài cột đã chọn, xem cả các cột "Công ty", "Khoa/phòng" khác và cột chức vị của dòng đó
+    const unitCols = cols.company ? [cols.company, ...Object.keys(row).filter((c) => UNIT_HEADER.test(c)), cols.role] : [cols.role];
     const companyCol = unitCols.find((c) => {
       const unit = tidy(row[c]);
       return unit && (COMPANY_START.test(unit) || (isCompanyColumn(c) && !NOT_COMPANY.test(unit)));
