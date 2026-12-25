@@ -166,19 +166,26 @@ const CONFIG = {
     return span;
   }
 
+  // Giữ các cụm từ hay gặp trong tên công ty không bị ngắt đôi khi xuống dòng ("CỔ / PHẦN")
+  const COMPANY_WORDS = /(công ty|cổ phần|thương mại|dịch vụ|kỹ thuật|thiết bị|vật tư|y tế|dược phẩm|tổng hợp|đầu tư|việt nam)(?![\p{L}])/giu;
+  const keepWords = (text) => text.normalize("NFC").replace(COMPANY_WORDS, (words) => words.replace(/\s/g, "\u00a0"));
+
   // Người bệnh viện: phong bì và ruột thiệp đều ghi tên, dưới là chức vụ.
-  // Khách công ty: phong bì chỉ ghi tên công ty; ruột ghi tên người (hoặc "Quý Anh/Chị"), dưới là công ty.
+  // Khách công ty có họ tên: phong bì và ruột đều ghi tên người, dưới là công ty.
+  // Mời chung công ty: phong bì chỉ ghi tên công ty; ruột ghi "Quý Anh/Chị", dưới là công ty.
   function applyGuestContext({ guestName, guestRole, guestCompany, isOrganizer }) {
     const insideName = guestName || (guestCompany ? "Quý Anh/Chị" : CONFIG.defaultGuestName);
-    const insideRole = guestCompany || guestRole;
+    const companyText = keepWords(guestCompany || "");
+    const insideRole = companyText || guestRole;
+    const companyOnly = guestCompany && !guestName;
     guestNameNodes.forEach((node) => {
-      const display = guestCompany && node.closest(".envelope") ? guestCompany : insideName;
+      const display = companyOnly && node.closest(".envelope") ? companyText : insideName;
       const [title, name] = splitTitle(display);
       node.textContent = title ? "" : display;
       if (title) node.append(namePart(title), " ", namePart(name));
     });
     guestRoleNodes.forEach((node) => {
-      const role = guestCompany && node.closest(".envelope") ? "" : insideRole;
+      const role = companyOnly && node.closest(".envelope") ? "" : insideRole;
       node.textContent = role || "";
       node.hidden = !role;
     });
