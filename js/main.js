@@ -665,6 +665,7 @@ const CONFIG = {
     const startMs = new Date(CONFIG.eventStartISO).getTime();
     const endMs = new Date(CONFIG.eventEndISO).getTime();
     const digitsEl = document.getElementById("countdown-digits");
+    if (!digitsEl) return; // cam-on.html không có đồng hồ
     const labelEl = document.getElementById("countdown-label");
     const statusEl = document.getElementById("countdown-status");
     const dEl = document.getElementById("cd-days");
