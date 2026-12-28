@@ -36,13 +36,8 @@
     .hero-title { margin-top: 10px; }
     .hero-greeting { margin-top: 16px; padding-top: 16px; }
     .thanks-card { max-width: 720px; margin: 0 auto; padding: 24px clamp(18px, 4vw, 32px); text-align: center; }
-    .thanks-card__wish { margin: 0 0 16px; font-size: clamp(0.8rem, 4.1vw, 1.05rem); font-weight: 600; line-height: 1.5; color: #941C19; }
+    .thanks-card__wish { margin: 0; font-size: clamp(0.8rem, 4.1vw, 1.2rem); font-weight: 600; line-height: 1.5; color: #941C19; }
     .thanks-card__wish span { display: inline-block; text-wrap: balance; }
-    .thanks-card__toggle { list-style: none; min-height: 44px; padding: 8px 22px; font-size: 0.92rem; }
-    .thanks-card__toggle::-webkit-details-marker { display: none; }
-    .thanks-card__body { display: flex; flex-direction: column; gap: 14px; margin-top: 18px; text-align: left; }
-    .thanks-card .wish-presets { justify-content: center; }
-    .thanks-card .btn-navy { align-self: center; }
     /* Điện thoại nhỏ: chữ Tết treo chạm vào tiêu đề */
     @media (max-width: 360px) { .tet-corner .tet-hang--sign { display: none; } }
   </style>
@@ -138,29 +133,6 @@
           <img src="assets/img/tet/hoa-mai.webp" alt="" class="tet-card tet-card--tr2" aria-hidden="true" width="130" height="119" />
           <img src="assets/img/tet/hoa-mai.webp" alt="" class="tet-card tet-card--bl" aria-hidden="true" width="130" height="119" />
           <p class="thanks-card__wish"><span>Kính chúc năm mới Đinh Mùi</span> <span>an khang, thịnh vượng, vạn sự như ý!</span></p>
-          <details>
-            <summary class="btn-utility btn-utility--gold thanks-card__toggle">Gửi lời chúc</summary>
-            <div class="thanks-card__body">
-              <div class="wish-presets" aria-label="Gợi ý lời chúc nhanh">
-                <button type="button" class="wish-chip" data-wish="Chúc tập thể Phòng Thiết Bị Y Tế năm mới Đinh Mùi an khang, thịnh vượng và gặt hái nhiều thành công mới!">An khang, thịnh vượng</button>
-                <button type="button" class="wish-chip" data-wish="Kính chúc Quý Thầy/Cô và Anh/Chị sức khỏe dồi dào, vạn sự như ý, năm mới sum họp thật ấm cúng!">Sức khỏe &amp; Vạn sự như ý</button>
-                <button type="button" class="wish-chip" data-wish="Chúc mừng năm mới Xuân Đinh Mùi 2027 — Gắn kết bền lâu, vững bước đồng hành cùng Bệnh viện Chợ Rẫy!">Gắn kết &amp; Đồng hành</button>
-              </div>
-
-              <form id="wish-form" class="wish-form">
-                <label class="field" for="wish-author">
-                  <span class="field__label">Tên của bạn</span>
-                  <input type="text" id="wish-author" maxlength="60" placeholder="Ví dụ: BS. Minh Anh" autocomplete="off" required />
-                </label>
-                <label class="field" for="wish-text">
-                  <span class="field__label">Lời chúc Xuân</span>
-                  <textarea id="wish-text" rows="3" maxlength="240" placeholder="Viết lời chúc gửi đến Phòng Thiết Bị Y Tế..." required></textarea>
-                </label>
-                <p id="wish-status" class="wish-status" role="alert" hidden></p>
-                <button type="submit" class="btn-navy btn-navy--sm">Gửi lời chúc</button>
-              </form>
-            </div>
-          </details>
         </div>
       </div>
     </section>
@@ -168,7 +140,6 @@
 
   <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
-  <script src="js/config.js?v=5"></script>
   <script src="js/main.js?v=8"></script>
 </body>
 </html>
