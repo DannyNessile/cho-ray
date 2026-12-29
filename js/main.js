@@ -307,7 +307,7 @@ const CONFIG = {
     if (letterPreviewBtn) letterPreviewBtn.tabIndex = -1;
     window.scrollTo({ top: 0, behavior: "instant" });
     invitationSheet.focus({ preventScroll: true });
-    announce("Đã mở thiệp Tất niên");
+    announce("Đã mở thiệp");
   }
 
   /* Cỡ thiệp và các điểm trên đường bay, tính theo màn hình của khách (gốc tọa độ: tâm phong bì) */
@@ -450,7 +450,7 @@ const CONFIG = {
     cardStage.hidden = true;
     window.scrollTo({ top: 0, behavior: "instant" });
     if (sealBtn) sealBtn.focus({ preventScroll: true });
-    announce("Đã quay lại phong bì thư mời");
+    announce("Đã quay lại phong bì");
   }
 
   /* Lớp vẽ pháo hoa, bụi vàng, sao lấp lánh. Chỉ tồn tại trong lúc mở thiệp */

@@ -6,21 +6,21 @@
   <meta name="theme-color" content="#932725" />
   <!-- Trang chúc Tết chung, gửi bằng đường link: đừng đổi tên file sau khi đã gửi -->
   <title>Thư chúc Tết | Phòng Thiết Bị Y Tế</title>
-  <meta name="description" content="Phòng Thiết bị y tế kính chúc Quý Thầy/Cô, Anh/Chị cùng gia đình năm mới dồi dào sức khỏe, công việc hanh thông, vạn sự như ý." />
+  <meta name="description" content="Phòng Thiết bị y tế kính chúc Quý Anh, Chị cùng gia đình năm mới dồi dào sức khỏe, công việc hanh thông, vạn sự như ý." />
 
   <meta property="og:type" content="website" />
   <meta property="og:locale" content="vi_VN" />
   <meta property="og:url" content="https://dannynessile.github.io/cho-ray/chuc-tet.html" />
   <meta property="og:site_name" content="Phòng Thiết bị y tế, Bệnh viện Chợ Rẫy" />
   <meta property="og:title" content="Thư chúc Tết - Phòng Thiết bị y tế, Bệnh viện Chợ Rẫy" />
-  <meta property="og:description" content="Phòng Thiết bị y tế kính chúc Quý Thầy/Cô, Anh/Chị cùng gia đình năm mới dồi dào sức khỏe, công việc hanh thông, vạn sự như ý." />
-  <meta property="og:image" content="https://dannynessile.github.io/cho-ray/assets/img/og-chuc-tet.jpg?v=2" />
+  <meta property="og:description" content="Phòng Thiết bị y tế kính chúc Quý Anh, Chị cùng gia đình năm mới dồi dào sức khỏe, công việc hanh thông, vạn sự như ý." />
+  <meta property="og:image" content="https://dannynessile.github.io/cho-ray/assets/img/og-chuc-tet.jpg?v=3" />
   <meta property="og:image:type" content="image/jpeg" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="675" />
   <meta property="og:image:alt" content="Thư chúc Tết, Mừng Xuân Đinh Mùi 2027, Phòng Thiết Bị Y Tế Bệnh viện Chợ Rẫy" />
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:image" content="https://dannynessile.github.io/cho-ray/assets/img/og-chuc-tet.jpg?v=2" />
+  <meta name="twitter:image" content="https://dannynessile.github.io/cho-ray/assets/img/og-chuc-tet.jpg?v=3" />
 
   <link rel="icon" type="image/webp" href="assets/img/cr.webp" />
 
@@ -40,9 +40,13 @@
     .thanks-card__wish span { display: block; text-wrap: balance; }
     /* Điện thoại nhỏ: chữ Tết treo chạm vào tiêu đề */
     @media (max-width: 360px) { .tet-corner .tet-hang--sign { display: none; } }
+    /* Bìa: "Thư chúc Tết" đứng một mình nên to hơn bìa index.html */
+    .envelope__stamp { display: block; font-size: calc(clamp(1.02rem, min(6.1vw, 3.6vh), 1.75rem) * var(--env-fit, 1)); letter-spacing: 0.1em; padding-left: 0.1em; line-height: 1.3; white-space: nowrap; }
+    .gift-face__kicker { font-size: 2.35em; letter-spacing: 0.1em; padding-left: 0.1em; line-height: 1.35; }
+    #invitation-sheet:focus { outline: none; }
   </style>
 </head>
-<body data-state="open">
+<body data-state="closed">
   <!-- Ambient gold/blossom canvas (disabled automatically on prefers-reduced-motion) -->
   <canvas id="petals-canvas" class="ambient-canvas" aria-hidden="true"></canvas>
 
@@ -57,6 +61,32 @@
     <img src="assets/img/tet/banh-chung.webp" alt="" class="tet-corner__cake" width="768" height="418" />
   </div>
 
+  <!-- Floating Audio Control (Envelope Stage) -->
+  <div class="floating-controls" role="region" aria-label="Điều khiển nhạc nền">
+    <button
+      type="button"
+      id="music-toggle"
+      class="music-coin"
+      aria-pressed="false"
+      aria-label="Bật nhạc nền"
+      title="Bật / Tắt nhạc nền"
+    >
+      <span class="music-coin__disc" aria-hidden="true">
+        <svg class="music-coin__icon music-coin__icon--on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M9 18V6l10-2v12"></path>
+          <circle cx="6.5" cy="18" r="2.5"></circle>
+          <circle cx="16.5" cy="16" r="2.5"></circle>
+        </svg>
+        <svg class="music-coin__icon music-coin__icon--off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M9 18V6l10-2v12"></path>
+          <circle cx="6.5" cy="18" r="2.5"></circle>
+          <circle cx="16.5" cy="16" r="2.5"></circle>
+          <line x1="4" y1="20" x2="20" y2="4" stroke-width="2.4"></line>
+        </svg>
+      </span>
+    </button>
+  </div>
+
   <!-- Screen-reader live region -->
   <div id="sr-status" class="sr-only" aria-live="polite"></div>
 
@@ -65,7 +95,90 @@
     <source src="assets/audio/happy-new-year-piano.mp3" type="audio/mpeg" />
   </audio>
 
-  <main id="card-stage" class="card-stage">
+  <!-- Phong bì: giống index.html, chữ trên bìa sửa riêng -->
+  <section id="envelope-stage" class="envelope-stage" aria-label="Phong bì thư chúc Tết">
+    <div class="stage-dim" aria-hidden="true"></div>
+    <div class="envelope-wrapper">
+      <header class="stage-brand-block">
+        <p class="stage-spring-banner festive">
+          <span class="stage-spring-banner__words festive__text">Mừng Xuân Đinh Mùi</span>
+          <span class="stage-spring-banner__year festive__text">2027</span>
+        </p>
+        <div class="stage-brand">
+          <img src="assets/img/cr.webp" alt="Biểu trưng Bệnh viện Chợ Rẫy" class="stage-brand__logo" width="52" height="52" />
+          <div class="stage-brand__text">
+            <span class="stage-brand__unit">Bệnh viện Chợ Rẫy</span>
+            <span class="stage-brand__org">Phòng Thiết Bị Y Tế</span>
+          </div>
+        </div>
+      </header>
+
+      <!-- 3D Interactive Navy Envelope -->
+      <div class="envelope-scene" id="envelope-scene">
+        <div class="envelope" id="envelope">
+          <div class="envelope__back"></div>
+
+          <!-- Tấm thiệp hai cánh: js/main.js nhân đôi mặt trước sang cánh phải -->
+          <div class="gift-card" id="gift-card">
+            <div class="gift-card__glow" aria-hidden="true"></div>
+            <div class="gift-door gift-door--left" aria-hidden="true">
+              <div class="gift-door__front">
+                <div class="gift-face">
+                  <span class="gift-face__kicker">Thư<br />chúc Tết</span>
+                  <span class="gift-face__spring">Xuân Đinh Mùi</span>
+                  <span class="gift-face__year">2027</span>
+                </div>
+              </div>
+              <div class="gift-door__back"></div>
+            </div>
+            <div class="gift-door gift-door--right" aria-hidden="true">
+              <div class="gift-door__front"></div>
+              <div class="gift-door__back"></div>
+            </div>
+            <div class="gift-card__sheen" aria-hidden="true"></div>
+            <img src="assets/img/cr.webp" alt="" class="gift-card__clasp" width="80" height="80" aria-hidden="true" />
+            <button type="button" id="letter-preview-btn" class="gift-card__open" aria-label="Mở thư chúc Tết" tabindex="-1">
+              <span class="gift-card__cue" aria-hidden="true">Chạm để mở thiệp</span>
+            </button>
+          </div>
+
+          <div class="envelope__pocket">
+            <div class="envelope__frame">
+              <h1 class="envelope__stamp">Thư chúc Tết</h1>
+              <div class="envelope__divider" aria-hidden="true">
+                <span></span>
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
+                  <path d="M12 2c1.2 3.1 3.4 5.3 6.5 6.5-3.1 1.2-5.3 3.4-6.5 6.5-1.2-3.1-3.4-5.3-6.5-6.5C8.6 7.3 10.8 5.1 12 2z"/>
+                </svg>
+                <span></span>
+              </div>
+              <p class="envelope__recipient">
+                <span class="envelope__recipient-label">Kính gửi</span>
+                <strong class="envelope__recipient-name">Quý Anh, Chị</strong>
+              </p>
+            </div>
+          </div>
+
+          <div class="envelope__flap" aria-hidden="true">
+            <div class="envelope__flap-inner"></div>
+          </div>
+
+          <button
+            type="button"
+            id="seal-btn"
+            class="wax-seal"
+            aria-label="Mở thư chúc Tết"
+          >
+            <span class="wax-seal__ring"></span>
+            <span class="wax-seal__text">Mở</span>
+          </button>
+        </div>
+      </div>
+    </div>
+    <div class="gift-burst" id="gift-burst" aria-hidden="true"></div>
+  </section>
+
+  <main id="card-stage" class="card-stage" hidden>
     <nav class="top-nav" aria-label="Phòng Thiết Bị Y Tế">
       <div class="band__inner top-nav__inner">
         <span class="top-nav__brand">
@@ -73,6 +186,13 @@
           <span>Phòng Thiết Bị Y Tế</span>
         </span>
         <div class="top-nav__actions">
+          <button type="button" id="nav-close-btn" class="btn-nav-ghost" aria-label="Xem lại phong bì">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="2" y="4" width="20" height="16" rx="2"></rect>
+              <polyline points="22,6 12,13 2,6"></polyline>
+            </svg>
+            <span class="top-nav__btn-label">Quay lại</span>
+          </button>
           <button
             type="button"
             id="nav-music-toggle"
@@ -99,7 +219,7 @@
       </div>
     </nav>
 
-    <section class="band band--hero" aria-labelledby="card-heading">
+    <section id="invitation-sheet" class="band band--hero" tabindex="-1" aria-labelledby="card-heading">
       <div class="band__inner hero-stack">
         <div class="hero-grid">
           <div class="hero-copy">
@@ -109,19 +229,19 @@
                 <p class="ceremonial-stamp">Thư chúc Tết</p>
                 <span class="ceremonial-stamp-row__line" aria-hidden="true"></span>
               </div>
-              <h1 id="card-heading" class="hero-title festive">
+              <h2 id="card-heading" class="hero-title festive">
                 <span class="hero-title__main festive__text">MỪNG XUÂN</span>
                 <span class="hero-title__spring">
                   <span class="hero-title__spring-words festive__text">ĐINH MÙI</span>
                   <span class="hero-title__spring-year festive__text">2027</span>
                 </span>
-              </h1>
+              </h2>
             </div>
 
             <div class="hero-greeting">
               <p class="intro-lead">Phòng Thiết bị y tế kính chúc</p>
               <div class="intro-guest-block festive">
-                <p class="intro-guest festive__text">Quý Thầy/Cô, Anh/Chị</p>
+                <p class="intro-guest festive__text">Quý Anh, Chị</p>
               </div>
               <p class="intro-body">Cùng gia&nbsp;đình năm&nbsp;mới dồi&nbsp;dào&nbsp;sức&nbsp;khỏe, công&nbsp;việc&nbsp;hanh&nbsp;thông, vạn&nbsp;sự&nbsp;như&nbsp;ý.</p>
             </div>
@@ -140,6 +260,6 @@
 
   <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
-  <script src="js/main.js?v=8"></script>
+  <script src="js/main.js?v=9"></script>
 </body>
 </html>
