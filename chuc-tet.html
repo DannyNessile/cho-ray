@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#932725" />
+  <!-- Trang chúc Tết chung, gửi bằng đường link: đừng đổi tên file sau khi đã gửi -->
+  <title>Thư chúc Tết | Phòng Thiết Bị Y Tế</title>
+  <meta name="description" content="Phòng Thiết bị y tế kính chúc Quý Thầy/Cô, Anh/Chị cùng gia đình năm mới dồi dào sức khỏe, an khang, thịnh vượng." />
+
+  <meta property="og:type" content="website" />
+  <meta property="og:locale" content="vi_VN" />
+  <meta property="og:url" content="https://dannynessile.github.io/cho-ray/chuc-tet.html" />
+  <meta property="og:site_name" content="Phòng Thiết bị y tế, Bệnh viện Chợ Rẫy" />
+  <meta property="og:title" content="Thư chúc Tết - Phòng Thiết bị y tế, Bệnh viện Chợ Rẫy" />
+  <meta property="og:description" content="Phòng Thiết bị y tế kính chúc Quý Thầy/Cô, Anh/Chị cùng gia đình năm mới dồi dào sức khỏe, an khang, thịnh vượng." />
+  <meta property="og:image" content="https://dannynessile.github.io/cho-ray/assets/img/og-chuc-tet.jpg" />
+  <meta property="og:image:type" content="image/jpeg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="675" />
+  <meta property="og:image:alt" content="Thư chúc Tết, Mừng Xuân Đinh Mùi 2027, Phòng Thiết Bị Y Tế Bệnh viện Chợ Rẫy" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:image" content="https://dannynessile.github.io/cho-ray/assets/img/og-chuc-tet.jpg" />
+
+  <link rel="icon" type="image/webp" href="assets/img/cr.webp" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;1,400&family=Playfair+Display:ital,wght@0,500;0,700;0,800;1,600;1,700&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="css/style.css?v=5" />
+  <link rel="stylesheet" href="css/tet-decor.css?v=4" />
+  <style>
+    .band--hero { min-height: calc(100vh - var(--nav-height)); min-height: calc(100dvh - var(--nav-height)); }
+    .hero-stack { gap: clamp(20px, 3.4vh, 34px); }
+    .hero-title { margin-top: 10px; }
+    .hero-greeting { margin-top: 16px; padding-top: 16px; }
+    .thanks-card { max-width: 720px; margin: 0 auto; padding: 24px clamp(18px, 4vw, 32px); text-align: center; }
+    .thanks-card__wish { margin: 0; font-size: clamp(0.8rem, 4.1vw, 1.2rem); font-weight: 600; line-height: 1.5; color: #941C19; }
+    .thanks-card__wish span { display: inline-block; text-wrap: balance; }
+    /* Điện thoại nhỏ: chữ Tết treo chạm vào tiêu đề */
+    @media (max-width: 360px) { .tet-corner .tet-hang--sign { display: none; } }
+  </style>
+</head>
+<body data-state="open">
+  <!-- Ambient gold/blossom canvas (disabled automatically on prefers-reduced-motion) -->
+  <canvas id="petals-canvas" class="ambient-canvas" aria-hidden="true"></canvas>
+
+  <!-- Họa tiết Tết ở hai góc: cành đào, lồng đèn, chữ Tết / bánh chưng, mai, lì xì -->
+  <div class="tet-corner tet-corner--tl" aria-hidden="true">
+    <img src="assets/img/tet/cau-tet.webp" alt="" class="tet-hang tet-hang--sign" width="279" height="546" />
+    <img src="assets/img/tet/long-den.webp" alt="" class="tet-hang tet-hang--lantern" width="225" height="436" />
+    <img src="assets/img/tet/canh-dao.webp" alt="" class="tet-corner__branch" width="989" height="374" />
+  </div>
+  <div class="tet-corner tet-corner--br" aria-hidden="true">
+    <img src="assets/img/tet/canh-mai.webp" alt="" class="tet-corner__mai" width="318" height="209" />
+    <img src="assets/img/tet/banh-chung.webp" alt="" class="tet-corner__cake" width="768" height="418" />
+  </div>
+
+  <!-- Screen-reader live region -->
+  <div id="sr-status" class="sr-only" aria-live="polite"></div>
+
+  <!-- Background Audio -->
+  <audio id="bg-music" preload="metadata" loop>
+    <source src="assets/audio/happy-new-year-piano.mp3" type="audio/mpeg" />
+  </audio>
+
+  <main id="card-stage" class="card-stage">
+    <nav class="top-nav" aria-label="Phòng Thiết Bị Y Tế">
+      <div class="band__inner top-nav__inner">
+        <span class="top-nav__brand">
+          <img src="assets/img/cr.webp" alt="" width="32" height="32" aria-hidden="true" />
+          <span>Phòng Thiết Bị Y Tế</span>
+        </span>
+        <div class="top-nav__actions">
+          <button
+            type="button"
+            id="nav-music-toggle"
+            class="music-coin music-coin--nav"
+            aria-pressed="false"
+            aria-label="Bật nhạc nền"
+            title="Bật / Tắt nhạc nền"
+          >
+            <span class="music-coin__disc" aria-hidden="true">
+              <svg class="music-coin__icon music-coin__icon--on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M9 18V6l10-2v12"></path>
+                <circle cx="6.5" cy="18" r="2.5"></circle>
+                <circle cx="16.5" cy="16" r="2.5"></circle>
+              </svg>
+              <svg class="music-coin__icon music-coin__icon--off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M9 18V6l10-2v12"></path>
+                <circle cx="6.5" cy="18" r="2.5"></circle>
+                <circle cx="16.5" cy="16" r="2.5"></circle>
+                <line x1="4" y1="20" x2="20" y2="4" stroke-width="2.4"></line>
+              </svg>
+            </span>
+          </button>
+        </div>
+      </div>
+    </nav>
+
+    <section class="band band--hero" aria-labelledby="card-heading">
+      <div class="band__inner hero-stack">
+        <div class="hero-grid">
+          <div class="hero-copy">
+            <div class="hero-title-group">
+              <div class="ceremonial-stamp-row">
+                <span class="ceremonial-stamp-row__line" aria-hidden="true"></span>
+                <p class="ceremonial-stamp">Thư chúc Tết</p>
+                <span class="ceremonial-stamp-row__line" aria-hidden="true"></span>
+              </div>
+              <h1 id="card-heading" class="hero-title festive">
+                <span class="hero-title__main festive__text">MỪNG XUÂN</span>
+                <span class="hero-title__spring">
+                  <span class="hero-title__spring-words festive__text">ĐINH MÙI</span>
+                  <span class="hero-title__spring-year festive__text">2027</span>
+                </span>
+              </h1>
+            </div>
+
+            <div class="hero-greeting">
+              <p class="intro-lead">Phòng Thiết bị y tế kính chúc</p>
+              <div class="intro-guest-block festive">
+                <p class="intro-guest festive__text">Quý Thầy/Cô, Anh/Chị</p>
+              </div>
+              <p class="intro-body">Cùng gia đình năm mới dồi&nbsp;dào sức&nbsp;khỏe, an&nbsp;khang, thịnh&nbsp;vượng.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="hero-event-card thanks-card">
+          <img src="assets/img/tet/hoa-dao.webp" alt="" class="tet-card tet-card--tr" aria-hidden="true" width="197" height="206" />
+          <img src="assets/img/tet/hoa-mai.webp" alt="" class="tet-card tet-card--tr2" aria-hidden="true" width="130" height="119" />
+          <img src="assets/img/tet/hoa-mai.webp" alt="" class="tet-card tet-card--bl" aria-hidden="true" width="130" height="119" />
+          <p class="thanks-card__wish"><span>Xuân sum vầy, Tết đoàn viên,</span> <span>vạn sự như ý!</span></p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="js/main.js?v=8"></script>
+</body>
+</html>
