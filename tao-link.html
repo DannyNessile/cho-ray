@@ -346,6 +346,23 @@
       background: rgba(122, 17, 22, 0.03);
     }
 
+    .xung-ho-input {
+      width: 138px;
+      padding: 7px 10px;
+      border-radius: 8px;
+      border: 1px solid rgba(122, 17, 22, 0.24);
+      background: var(--ivory);
+      font: inherit;
+      font-size: 0.88rem;
+      color: var(--ink);
+    }
+
+    .xung-ho-input.is-edited {
+      border-color: #C7993C;
+      background: #FFF3CF;
+      font-weight: 600;
+    }
+
     .url-cell {
       max-width: 360px;
       font-size: 0.8rem;
@@ -465,11 +482,31 @@
           <span class="badge" id="guest-count">0 khách mời</span>
         </div>
         <div class="toolbar__right">
-          <button type="button" id="shorten-btn" class="btn btn-gold" disabled>Tạo link ngắn</button>
+          <button type="button" id="shorten-btn" class="btn btn-gold" disabled>Lưu link ngắn</button>
           <button type="button" id="copy-all-btn" class="btn btn-outline" disabled>Sao chép tất cả link</button>
           <button type="button" id="export-excel-btn" class="btn btn-primary" disabled>Xuất file Excel kèm Link (.xlsx)</button>
         </div>
       </div>
+
+      <p class="subtitle" style="margin-bottom: 14px;">
+        <strong>Sửa xưng hô trên khung Zalo:</strong> gõ thẳng vào cột <strong>Xưng hô</strong> (chọn gợi ý hoặc tự gõ), rồi bấm <strong>Lưu link ngắn</strong> để lưu. Link đã gửi khách giữ nguyên. Chữ này nằm trong câu "Phòng Thiết bị y tế trân trọng kính mời <em>Anh</em> tham dự...".
+      </p>
+
+      <datalist id="xung-ho-goi-y">
+        <option value="Anh"></option>
+        <option value="Chị"></option>
+        <option value="Anh/Chị"></option>
+        <option value="Quý Anh/Chị"></option>
+        <option value="Thầy"></option>
+        <option value="Cô"></option>
+        <option value="Quý Thầy/Cô"></option>
+        <option value="Chú"></option>
+        <option value="Bác"></option>
+        <option value="Ông"></option>
+        <option value="Bà"></option>
+        <option value="Em"></option>
+        <option value="Quý Công ty"></option>
+      </datalist>
 
       <div class="table-wrap">
         <table>
@@ -478,7 +515,7 @@
               <th style="width: 56px;">STT</th>
               <th>Tên hiển thị trên thiệp</th>
               <th style="width: 90px;">Nhóm</th>
-              <th style="width: 90px;">Xưng hô</th>
+              <th style="width: 166px;">Xưng hô</th>
               <th>Đường dẫn thiệp mời cá nhân hóa</th>
               <th style="width: 190px;">Thao tác</th>
             </tr>
@@ -499,6 +536,6 @@
 
   <!-- SheetJS for client-side .xlsx/.xls/.csv parsing and export -->
   <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
-  <script src="js/tao-link.js?v=9"></script>
+  <script src="js/tao-link.js?v=10"></script>
 </body>
 </html>

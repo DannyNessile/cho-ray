@@ -4,7 +4,7 @@ Phiên bản thiết kế lại theo phong cách **Xanh Navy hoàng gia (`#06234
 
 ## Các trang trong dự án
 1. **`index.html`** — Trang thiệp mời chính thức gửi đến khách mời (hiệu ứng mở phong bì 2 bước, thông tin sự kiện, lịch, đếm ngược, chương trình và khung gửi lời chúc Xuân).
-2. **`tao-link.html`** — Công cụ Ban Tổ Chức nhập danh sách tên khách mời từ file Excel (`.xlsx`, `.xls`, `.csv`) và xuất file Excel kèm đường dẫn cá nhân hóa (`?ten=...`). Khách công ty (`?cty=...`): tên công ty ghi ở cột "Chức vị", họ tên ghi "Quý Anh/Chị" nếu mời chung.
+2. **`tao-link.html`** — Công cụ Ban Tổ Chức nhập danh sách tên khách mời từ file Excel (`.xlsx`, `.xls`, `.csv`) và xuất file Excel kèm đường dẫn cá nhân hóa (`?ten=...`). Khách công ty (`?cty=...`): tên công ty ghi ở cột "Chức vị", họ tên ghi "Quý Anh/Chị" nếu mời chung. Xưng hô trên khung Zalo sửa tay được ở cột "Xưng hô", bấm "Lưu link ngắn" thì link đã gửi giữ nguyên.
 3. **`loi-chuc.html`** — Trang trình chiếu các thiệp lời chúc Xuân **trôi tự do đa tầng có tương tác vật lý 2D** (phù hợp chiếu màn hình LED / máy chiếu, bấm `F11` toàn màn hình).
 4. **`cam-on.html`** — Thư cảm ơn chung, mở từ mã QR trên poster: `https://dannynessile.github.io/cho-ray/cam-on.html`. Mã đã in không sửa được nên đừng đổi tên hay xoá file này.
 5. **`chuc-tet.html`** — Thư chúc Tết chung cho người không mời dự tiệc, gửi bằng đường link: `https://dannynessile.github.io/cho-ray/chuc-tet.html`.
