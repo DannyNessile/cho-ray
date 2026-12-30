@@ -83,6 +83,35 @@
   // Giới tính trong Excel -> xưng hô trong câu mời trên khung Zalo. Ô trống hoặc lạ thì xem danh xưng
   // ở đầu tên, không có nữa thì mời chung "Anh/Chị" (cùng quy tắc với address() trong cloudflare/khung-ten.js).
   const XUNG_HO = { anh: "Anh", chi: "Chị", "": "Anh/Chị" };
+  const showXungHo = (xungho) => (Object.hasOwn(XUNG_HO, xungho) ? XUNG_HO[xungho] : xungho);
+
+  // Xưng hô sửa tay trên bảng, nhớ trên máy này để lần sau tải lại Excel khỏi sửa lại
+  const EDITS_STORAGE = "cr_tatnien_xung_ho";
+  let xungHoEdits = {};
+  try {
+    xungHoEdits = JSON.parse(localStorage.getItem(EDITS_STORAGE)) || {};
+  } catch {
+    // Không đọc được thì coi như chưa sửa gì
+  }
+  // Kèm xưng hô trong Excel để phân biệt hai khách trùng cả tên lẫn chức vụ
+  const editKey = (g) => JSON.stringify([g.displayName, g.displayRole, g.company, g.xunghoExcel]);
+
+  function editXungHo(guest, text) {
+    const typed = tidy(text).slice(0, 30);
+    const xungho = /^anh$/i.test(typed) ? "anh" : /^ch[iị]$/i.test(typed) ? "chi" : typed;
+    if (!typed || typed === showXungHo(guest.xungho) || xungho === guest.xungho) return false;
+    guest.xungho = xungho;
+    guest.edited = true;
+    guest.url = buildGuestUrl(guest);
+    if (xungho === guest.xunghoExcel) delete xungHoEdits[editKey(guest)];
+    else xungHoEdits[editKey(guest)] = xungho;
+    try {
+      localStorage.setItem(EDITS_STORAGE, JSON.stringify(xungHoEdits));
+    } catch {
+      // Không lưu được thì chỉ nhớ đến khi đóng trang
+    }
+    return true;
+  }
 
   function getXungHo(rawGender, displayName) {
     const value = rawGender.normalize("NFC").toLowerCase().replace(/[.\s]+/g, " ").trim();
@@ -164,18 +193,28 @@
       return;
     }
     const batch = generatedGuests;
+    const sent = batch.map((g) => g.xungho);
     const base = (baseUrlInput.value || getDefaultBaseUrl()).trim();
     shortenBtn.disabled = true;
-    shortenBtn.textContent = "Đang tạo...";
+    shortenBtn.textContent = "Đang lưu...";
     try {
       const res = await fetch(new URL("/api/links", base), {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
-        body: JSON.stringify({ guests: batch.map((g) => ({ ten: g.displayName, chucvu: g.displayRole, xungho: g.xungho, congty: g.company })) })
+        body: JSON.stringify({
+          guests: batch.map((g) => ({
+            ten: g.displayName, chucvu: g.displayRole, xungho: g.xungho, congty: g.company,
+            ...(g.edited && { sua: true, goc: g.xunghoSaved })
+          }))
+        })
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok || !Array.isArray(data.slugs) || data.slugs.length !== batch.length) {
         showToast(data.error || "Chưa tạo được link ngắn, link dài vẫn dùng được.");
+        return;
+      }
+      if (!Array.isArray(data.xungho) && batch.some((g) => g.edited)) {
+        showToast("Chưa lưu được xưng hô sửa tay: cần triển khai lại Worker trên Cloudflare.");
         return;
       }
       try {
@@ -184,16 +223,24 @@
         // Không lưu được thì thôi
       }
       batch.forEach((g, i) => {
+        // Sửa tiếp trong lúc đang lưu: giữ chữ mới, chờ lần bấm sau
+        if (g.xungho !== sent[i]) {
+          g.xunghoSaved = sent[i];
+          return;
+        }
         g.url = new URL(`/${data.slugs[i]}`, base).href;
+        if (data.xungho) g.xungho = data.xungho[i];
+        g.xunghoSaved = g.xungho;
+        g.edited = false;
       });
       if (batch === generatedGuests) {
         renderTable();
-        showToast(`Đã tạo ${batch.length} link ngắn.`);
+        showToast(`Đã lưu ${batch.length} link ngắn.`);
       }
     } catch {
       showToast("Không kết nối được máy chủ link, link dài vẫn dùng được.");
     } finally {
-      shortenBtn.textContent = "Tạo link ngắn";
+      shortenBtn.textContent = "Lưu link ngắn";
       shortenBtn.disabled = generatedGuests.length === 0;
     }
   }
@@ -327,7 +374,13 @@
     skippedRows = 0;
     for (const row of rawRows) {
       const guest = readGuest(row, cols);
-      if (guest) generatedGuests.push({ ...guest, url: buildGuestUrl(guest) });
+      if (guest) {
+        guest.xunghoExcel = guest.xunghoSaved = guest.xungho;
+        guest.url = buildGuestUrl(guest);
+        const edit = xungHoEdits[editKey(guest)];
+        if (edit) editXungHo(guest, edit);
+        generatedGuests.push(guest);
+      }
       else if ([cols.prefix, cols.role, cols.company].some((c) => tidy(row[c]))) skippedRows++;
     }
 
@@ -375,7 +428,31 @@
       tdGroup.textContent = item.company ? "Công ty" : "Bệnh viện";
 
       const tdXungHo = document.createElement("td");
-      tdXungHo.textContent = XUNG_HO[item.xungho];
+      const xungHoInput = document.createElement("input");
+      xungHoInput.className = "xung-ho-input";
+      xungHoInput.setAttribute("list", "xung-ho-goi-y");
+      xungHoInput.setAttribute("aria-label", `Xưng hô với ${item.displayName || item.company}`);
+      xungHoInput.maxLength = 30;
+      xungHoInput.value = showXungHo(item.xungho);
+      xungHoInput.classList.toggle("is-edited", Boolean(item.edited));
+      // Bấm vào là ẩn chữ cũ để hiện đủ gợi ý; không gõ gì thì trả lại như trước
+      xungHoInput.addEventListener("focus", () => {
+        xungHoInput.placeholder = xungHoInput.value;
+        xungHoInput.value = "";
+      });
+      xungHoInput.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") xungHoInput.blur();
+      });
+      xungHoInput.addEventListener("blur", () => {
+        const changed = editXungHo(item, xungHoInput.value);
+        xungHoInput.value = showXungHo(item.xungho);
+        if (!changed) return;
+        xungHoInput.classList.add("is-edited");
+        tdUrl.textContent = item.url;
+        previewLink.href = item.url;
+        showToast("Đã đổi xưng hô. Bấm “Lưu link ngắn” để lưu vào link của khách.");
+      });
+      tdXungHo.appendChild(xungHoInput);
 
       const tdUrl = document.createElement("td");
       tdUrl.className = "url-cell";
@@ -561,7 +638,7 @@
       ...g.row,
       "Nhóm khách": g.company ? "Công ty" : "Bệnh viện",
       "Tên hiển thị trên thiệp": g.displayName || "Quý Anh/Chị",
-      "Xưng hô": XUNG_HO[g.xungho],
+      "Xưng hô": showXungHo(g.xungho),
       "Link thiệp mời": g.url,
       "Tin nhắn gửi khách": buildGuestMessage(g)
     }));

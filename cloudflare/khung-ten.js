@@ -4,7 +4,7 @@
  *
  * Hai loại link, cùng chạy song song:
  *   /nguyen-van-a              link ngắn: thông tin khách nằm trong D1 (biến DB, bảng cloudflare/bang-link.sql)
- *   /?ten=...&chucvu=...&xh=... link dài, không lưu gì (xh=anh hoặc chi, có thể thiếu)
+ *   /?ten=...&chucvu=...&xh=... link dài, không lưu gì (xh=anh, chi hoặc chữ sửa tay như "Chú"; có thể thiếu)
  * Khách của công ty có thêm cty=tên công ty đầy đủ; mời chung cả công ty thì không có ten.
  * tao-link.html tạo link ngắn qua POST /api/links, kèm mã ban tổ chức (secret LINK_KEY).
  */
@@ -24,16 +24,20 @@ const toOrigin = (attr) => ({
 });
 
 // Xưng hô lấy từ cột giới tính trong Excel (xh), không có thì xem đầu tên ghi "Anh ..." hay "Chị ...",
-// còn lại là "Anh/Chị": không đoán qua tên.
+// còn lại là "Anh/Chị": không đoán qua tên. Ban tổ chức sửa tay ở tao-link.html thì dùng đúng chữ đã gõ.
 // Cần từ 3 chữ trở lên để khách tên "Anh Thư" không bị hiểu nhầm là "Anh".
 const XUNG_HO = { anh: "Anh", chi: "Chị" };
-const cleanXh = (value) => (Object.hasOwn(XUNG_HO, value) ? value : "");
-const address = (name, xh) => XUNG_HO[xh] || (name.match(/^(Anh|Chị) \S+ \S/i) ? (/^anh/i.test(name) ? "Anh" : "Chị") : "Anh/Chị");
+const cleanXh = (value) => {
+  const text = clean(String(value || "").normalize("NFC"), 30);
+  return /^anh$/i.test(text) ? "anh" : /^ch[iị]$/i.test(text) ? "chi" : text;
+};
+const isCustomXh = (xh) => xh !== "" && !Object.hasOwn(XUNG_HO, xh);
+const address = (name, xh) => (isCustomXh(xh) ? xh : XUNG_HO[xh]) || (name.match(/^(Anh|Chị) \S+ \S/i) ? (/^anh/i.test(name) ? "Anh" : "Chị") : "Anh/Chị");
 
 // Câu chữ trên khung xem trước Zalo: sửa ở đây rồi triển khai lại Worker.
 // Zalo chỉ hiện tiêu đề một hàng (khoảng 50 ký tự) nên không kèm chức vụ, chức vụ đã có trong thiệp.
 // Khách công ty: có họ tên thì tiêu đề ghi tên người, mời chung thì ghi "Quý Công ty ...";
-// câu mời luôn là "Anh/Chị".
+// câu mời là "Anh/Chị", trừ khi ban tổ chức sửa tay.
 // Tên công ty dài quá một hàng thì viết gọn riêng ở tiêu đề này, trong thiệp vẫn ghi đủ.
 // Chữ in hoa rộng hơn chữ thường nên ước theo bề ngang, không đếm số ký tự.
 const TITLE_MAX = 53;
@@ -74,7 +78,7 @@ const companyTitle = (company) => {
 };
 const previewText = (name, xh, company) => ({
   title: name ? "Kính gửi " + name : companyTitle(company),
-  detail: "Phòng Thiết bị y tế trân trọng kính mời " + (company ? "Anh/Chị" : address(name, xh)) + " tham dự buổi Họp mặt Tất niên ngày 08/01/2027."
+  detail: "Phòng Thiết bị y tế trân trọng kính mời " + (company && !xh ? "Anh/Chị" : address(name, xh)) + " tham dự buổi Họp mặt Tất niên ngày 08/01/2027."
 });
 
 const SLUG_PATH = /^\/([a-z0-9-]{1,80})$/;
@@ -104,6 +108,8 @@ async function sameKey(given, expected) {
 
 // Cùng tên, chức vụ và công ty thì trả lại link cũ; trùng tên nhưng khác phần còn lại thì thêm -2, -3...
 // Link đã tạo không bị đổi nội dung, chỉ được điền thêm xưng hô nếu trước đó còn trống.
+// Khách có sua = true (sửa tay xưng hô ở tao-link.html): ghi đè xưng hô vào link cũ, link giữ nguyên;
+// goc là xưng hô trước khi sửa, để chọn đúng người khi trùng cả tên lẫn chức vụ.
 async function createLinks(request, env) {
   if (request.method === "OPTIONS") return json(200, {});
   if (request.method !== "POST") return json(405, { error: "Method Not Allowed" });
@@ -119,7 +125,7 @@ async function createLinks(request, env) {
   const { results } = await env.DB.prepare("SELECT slug, ten, chucvu, xungho, congty FROM links").all();
   const taken = new Map(results.map((r) => [r.slug, r]));
   const added = [];
-  const filled = [];
+  const filled = new Map();
   const slugs = [];
   for (const guest of guests) {
     const ten = clean(String((guest && guest.ten) || ""), 60);
@@ -127,25 +133,32 @@ async function createLinks(request, env) {
     const xungho = cleanXh(guest && guest.xungho);
     const congty = clean(String((guest && guest.congty) || ""), 150);
     if (!ten && !congty) return json(400, { error: "Có khách thiếu tên." });
+    const sua = guest.sua === true;
+    const goc = cleanXh(guest.goc);
     const base = toSlug(ten || congty);
     let slug = base;
+    let same = "";
     for (let n = 2; taken.has(slug); n++) {
       const row = taken.get(slug);
-      if (row.ten === ten && row.chucvu === chucvu && row.congty === congty && (!row.xungho || !xungho || row.xungho === xungho)) break;
+      if (row.ten === ten && row.chucvu === chucvu && row.congty === congty) {
+        if (sua ? row.xungho === goc : !row.xungho || !xungho || row.xungho === xungho || isCustomXh(row.xungho)) break;
+        if (sua) same = same || slug;
+      }
       slug = `${base}-${n}`;
     }
+    if (!taken.has(slug) && same) slug = same;
     if (!taken.has(slug)) {
       const row = { ten, chucvu, xungho, congty };
       taken.set(slug, row);
       added.push([slug, row]);
-    } else if (xungho && !taken.get(slug).xungho) {
+    } else if (sua ? taken.get(slug).xungho !== xungho : xungho && !taken.get(slug).xungho) {
       taken.get(slug).xungho = xungho;
-      filled.push([slug, xungho]);
+      filled.set(slug, xungho);
     }
     slugs.push(slug);
   }
 
-  if (added.length || filled.length) {
+  if (added.length || filled.size) {
     try {
       await env.DB.batch([
         env.DB.prepare(
@@ -155,13 +168,13 @@ async function createLinks(request, env) {
         env.DB.prepare(
           "UPDATE links SET xungho = (SELECT value->>1 FROM json_each(?1) WHERE value->>0 = links.slug) " +
           "WHERE slug IN (SELECT value->>0 FROM json_each(?1))"
-        ).bind(JSON.stringify(filled))
+        ).bind(JSON.stringify([...filled]))
       ]);
     } catch {
       return json(409, { error: "Có người khác vừa tạo link cùng lúc, vui lòng bấm lại." });
     }
   }
-  return json(200, { slugs });
+  return json(200, { slugs, xungho: slugs.map((slug) => taken.get(slug).xungho) });
 }
 
 const setContent = (text) => ({
